@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Lab: From Andon to Agent · Line 3 Genba Assistant · MS-4019</title>
+<style>
+:root{
+--jade:#B00020; --jade2:#CF2E3F; --jade-l:#FBE7EA; --ink:#1B1B1B; --mut:#616161; --line:#E0E0E0;
+--bg:#F6F3F3; --card:#FFFFFF; --ok:#2E7D32; --ok-l:#E8F5E9; --warn:#8A5A00; --warn-l:#FFF4CE;
+--ms:#0F6CBD; --cs:#5B2EBF; --cs-l:#F1ECFC; --xl:#107C41; --ol:#0F6CBD;
+}
+@media (prefers-color-scheme: dark){ :root{ --bg:#F6F3F3; } }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+button{font-family:inherit}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;padding:10px 20px;background:var(--jade);color:#fff}
+.topbar h1{font-size:17px;margin:0;font-weight:600}
+.topbar .sub{font-size:13px;opacity:.85}
+.topbar .sp{flex:1}
+.modes{display:flex;background:rgba(255,255,255,.15);border-radius:8px;padding:3px}
+.modes button{border:0;background:transparent;color:#fff;padding:7px 16px;border-radius:6px;font-size:14px;cursor:pointer;font-weight:600}
+.modes button.on{background:#fff;color:var(--jade)}
+/* ================= PRESENTER ================= */
+#present{height:calc(100vh - 54px);display:flex;flex-direction:column}
+#present.hidden,#learn.hidden{display:none}
+#stageWrap{flex:1;position:relative;overflow:hidden;background:#3A0A10}
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;background:linear-gradient(160deg,#f8eef0,#fcf8f8);overflow:hidden}
+.ctrl{display:flex;align-items:center;gap:10px;padding:8px 16px;background:#3A0A10;color:#F0D0D4;font-size:13px}
+.ctrl button{background:#5A1A22;color:#fff;border:0;border-radius:6px;padding:7px 12px;cursor:pointer;font-size:13px}
+.ctrl button:hover{background:#7A2630}
+.ctrl button.on{background:#CF2E3F}
+.ctrl select{background:#5A1A22;color:#fff;border:0;border-radius:6px;padding:6px}
+.ctrl .sp{flex:1}
+.kbd{border:1px solid #8A4A52;border-radius:4px;padding:0 5px;font-size:11px}
+/* stage chrome */
+.shead{position:absolute;left:0;right:0;top:0;height:70px;display:flex;align-items:center;gap:18px;padding:0 36px}
+.shead .badge{background:var(--jade);color:#fff;font-weight:700;border-radius:8px;padding:6px 14px;font-size:18px}
+.shead .ttl{font-size:28px;font-weight:700;color:var(--jade)}
+.shead .where{margin-left:auto;font-size:16px;color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 14px}
+.shead .time{font-size:16px;color:var(--mut)}
+.winArea{position:absolute;left:36px;right:36px;top:76px;height:648px}
+.capBar{position:absolute;left:36px;right:36px;bottom:20px;height:136px;background:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(60,10,16,.12);display:flex;align-items:stretch;overflow:hidden}
+.capNum{width:130px;background:var(--jade);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.capNum b{font-size:44px;line-height:1}
+.capNum span{font-size:14px;opacity:.85;margin-top:4px}
+.capText{flex:1;padding:18px 26px;display:flex;flex-direction:column;justify-content:center}
+.capText .c1{font-size:27px;font-weight:600;line-height:1.25}
+.capText .c2{font-size:18px;color:var(--mut);margin-top:6px}
+.capCopy{width:360px;border-inline-start:1px solid var(--line);padding:14px 18px;font-size:14px;display:none;flex-direction:column;gap:6px;background:#FDF7F8}
+.capCopy.show{display:flex}
+.capCopy pre{margin:0;white-space:pre-wrap;font-family:Consolas,monospace;font-size:13px;max-height:74px;overflow:hidden;color:#333}
+.capCopy button{align-self:flex-start;border:1px solid var(--jade);background:#fff;color:var(--jade);border-radius:6px;padding:4px 10px;cursor:pointer;font-weight:600}
+.dots{position:absolute;right:52px;bottom:164px;display:flex;gap:6px}
+.dots i{width:10px;height:10px;border-radius:50%;background:#e6c4c9;display:block}
+.dots i.on{background:var(--jade);width:26px;border-radius:6px}
+.dots i.done{background:#c98a93}
+/* browser window */
+.win{position:absolute;inset:0;background:#fff;border-radius:12px;box-shadow:0 14px 40px rgba(40,6,10,.22);overflow:hidden;display:flex;flex-direction:column;transition:opacity .5s, transform .5s}
+.win.off{opacity:0;transform:scale(.96);pointer-events:none}
+.chrome{height:40px;background:#EDEFF1;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid #dcdfe2;flex:none}
+.chrome .d{display:flex;gap:7px}.chrome .d i{width:12px;height:12px;border-radius:50%;background:#ff5f57;display:block}.chrome .d i:nth-child(2){background:#febc2e}.chrome .d i:nth-child(3){background:#28c840}
+.chrome .url{flex:1;max-width:760px;background:#fff;border-radius:16px;padding:5px 14px;font-size:14px;color:#444}
+.appbody{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column}
+/* generic ui atoms */
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #d1d1d1;background:#fff;border-radius:6px;padding:6px 14px;font-size:14px;font-weight:600;color:#242424;white-space:nowrap}
+.btn.pri{background:var(--ms);border-color:var(--ms);color:#fff}
+.btn.cs{background:var(--cs);border-color:var(--cs);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent}
+.fld{border:1px solid #d1d1d1;border-radius:6px;padding:8px 10px;font-size:14px;min-height:36px;background:#fff;white-space:pre-wrap;line-height:1.4;color:#242424}
+.fld.ph:empty::before{content:attr(data-ph);color:#9a9a9a}
+.fld.focus{border-color:var(--ms);box-shadow:0 0 0 1px var(--ms)}
+.fld.tall{min-height:118px}
+.lbl{font-size:14px;font-weight:600;margin:12px 0 5px}
+.hint{font-size:12px;color:var(--mut)}
+.tog{display:inline-block;width:40px;height:20px;border-radius:10px;background:var(--ms);position:relative;vertical-align:middle;transition:background .3s}
+.tog::after{content:"";position:absolute;top:3px;left:23px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .3s}
+.tog.offt{background:#fff;border:1px solid #777}.tog.offt::after{left:3px;top:2px;background:#555}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid #d1d1d1;border-radius:6px;padding:6px 10px;font-size:13px;background:#fff}
+.docx{width:20px;height:22px;border-radius:3px;background:#185ABD;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.xlsx{background:var(--xl)}
+.pill{font-size:12px;border-radius:10px;padding:2px 8px;background:#eee;color:#555;font-weight:600}
+.pill.ready{background:var(--ok-l);color:var(--ok)}
+.pill.prog{background:var(--warn-l);color:var(--warn)}
+.hide{display:none!important}
+.hl{animation:hl 1.6s ease 1}
+@keyframes hl{0%{box-shadow:0 0 0 0 rgba(255,184,0,.9)}60%{box-shadow:0 0 0 8px rgba(255,184,0,.0)}100%{box-shadow:none}}
+.ring{outline:3px solid #FFB900;outline-offset:3px;border-radius:6px}
+/* M365 Copilot / Agent Builder */
+.m365top{height:48px;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid #eee;flex:none}
+.waffle{display:grid;grid-template-columns:repeat(3,4px);gap:3px}.waffle i{width:4px;height:4px;background:#424242;display:block}
+.m365top b{font-size:16px}
+.m365top .srch{margin:0 auto;width:420px;background:#f5f5f5;border-radius:6px;padding:7px 12px;font-size:13px;color:#777}
+.av{width:30px;height:30px;border-radius:50%;background:var(--jade2);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.m365main{flex:1;display:flex;min-height:0}
+.rail{width:236px;background:#fafafa;border-inline-end:1px solid #eee;padding:14px 10px;font-size:14px;flex:none}
+.ri{padding:8px 10px;border-radius:6px;display:flex;gap:10px;align-items:center;color:#333}
+.ri.sel{background:#e8e8e8;font-weight:600}
+.rh{font-size:12px;color:#777;margin:16px 10px 6px;font-weight:600}
+.cpl{width:22px;height:22px;border-radius:6px;background:conic-gradient(from 200deg,#0F6CBD,#5B2EBF,#E3008C,#FFB900,#0F6CBD);display:inline-block;flex:none}
+.canvas{flex:1;position:relative;min-width:0}
+.home{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.home h2{font-size:28px;margin:0;font-weight:600}
+.homebox{width:640px;border:1px solid #ddd;border-radius:12px;padding:16px;color:#888;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.builder{position:absolute;inset:0;display:flex;flex-direction:column}
+.bhead{height:56px;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid #eee;flex:none}
+.bhead .nm{font-weight:600;font-size:16px}
+.tabs{display:flex;gap:22px;margin-inline-start:24px}
+.tab{font-size:14px;padding:16px 2px;color:#555;border-bottom:3px solid transparent}
+.tab.sel{color:#242424;font-weight:600;border-bottom-color:var(--ms)}
+.bbody{flex:1;display:flex;min-height:0}
+.bform{flex:1.15;overflow:hidden;padding:4px 28px 120px;position:relative}
+.bform .inner{transition:transform .5s}
+.bdesc{flex:1.15;padding:30px;display:flex;flex-direction:column;gap:12px}
+.bubble{background:#f5f5f5;border-radius:10px;padding:12px 14px;font-size:14px;max-width:90%}
+.bprev{flex:1;border-inline-start:1px solid #eee;background:#fbfbfb;display:flex;flex-direction:column;min-width:0}
+.pvh{padding:14px 18px;font-size:13px;color:#666;border-bottom:1px solid #eee;display:flex;justify-content:space-between}
+.pvbody{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:10px}
+.pvid{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0}
+.agico{width:52px;height:52px;border-radius:12px;background:var(--jade);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:20px}
+.starters{display:flex;flex-direction:column;gap:8px}
+.starter{border:1px solid #ddd;background:#fff;border-radius:8px;padding:8px 12px;font-size:13px}
+.msgs{display:flex;flex-direction:column;gap:10px;overflow:hidden;justify-content:flex-end;flex:1}
+.mu{align-self:flex-end;background:#E8EBFA;border-radius:10px;padding:9px 13px;font-size:14px;max-width:85%}
+.ma{align-self:flex-start;background:#fff;border:1px solid #e6e6e6;border-radius:10px;padding:10px 14px;font-size:14px;max-width:92%;line-height:1.45}
+.ma ul{margin:4px 0;padding-inline-start:18px}
+.ma .src{font-size:12px;color:var(--mut);margin-top:6px;display:flex;align-items:center;gap:6px}
+.typing{display:inline-flex;gap:4px}.typing i{width:7px;height:7px;border-radius:50%;background:#999;display:block;animation:bl 1s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,100%{opacity:.25}50%{opacity:1}}
+.pvin{margin:10px 16px 16px;border:1px solid #ddd;border-radius:10px;padding:10px 12px;font-size:14px;color:#888;background:#fff;min-height:42px}
+.pvin.focus{border-color:var(--ms);color:#242424}
+.menu{position:absolute;background:#fff;border:1px solid #ddd;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:6px;font-size:14px;z-index:5;width:240px}
+.menu div{padding:8px 12px;border-radius:5px}
+.menu div.hov{background:#f0f0f0}
+.modalBg{position:absolute;inset:0;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;z-index:8}
+.modal{background:#fff;border-radius:10px;box-shadow:0 20px 50px rgba(0,0,0,.3);padding:24px;width:560px;font-size:14px}
+.modal h3{margin:0 0 12px;font-size:20px}
+.filepick .row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:6px}
+.filepick .row.sel{background:#E8EBFA}
+/* Copilot Studio */
+.cstop{height:48px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#fff;border-bottom:1px solid #eee;flex:none}
+.cstop b{font-size:16px}
+.cstop .env{margin-inline-start:auto;font-size:12px;color:#666;border:1px solid #ddd;border-radius:6px;padding:4px 10px}
+.csmain{flex:1;display:flex;min-height:0}
+.csrail{width:64px;background:#f7f7f9;border-inline-end:1px solid #eee;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:12px;font-size:10px;color:#555;flex:none}
+.csrail div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;width:56px;border-radius:6px}
+.csrail div.sel{background:#ebe6fa;color:var(--cs);font-weight:700}
+.csrail span{font-size:18px}
+.cswork{flex:1;display:flex;flex-direction:column;min-width:0}
+.csagent{height:58px;display:flex;align-items:center;gap:12px;padding:0 22px;flex:none}
+.csagent .nm{font-size:18px;font-weight:600}
+.csagent .acts{margin-inline-start:auto;display:flex;gap:8px}
+.cstabs{display:flex;gap:24px;padding:0 22px;border-bottom:1px solid #eee;flex:none}
+.cstab{font-size:14px;padding:10px 2px;color:#555;border-bottom:3px solid transparent}
+.cstab.sel{color:var(--cs);font-weight:700;border-bottom-color:var(--cs)}
+.cspane{flex:1;overflow:hidden;padding:18px 22px;position:relative;background:#fafafa}
+.cscard{background:#fff;border:1px solid #e8e8e8;border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.cscard h4{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:10px}
+.cscard h4 .btn{margin-inline-start:auto}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;font-size:14px}
+.kv .k{color:var(--mut)}
+.instr{font-size:13.5px;white-space:pre-wrap;line-height:1.45;background:#fff;border:1px solid transparent;border-radius:6px;padding:4px 6px}
+.instr.edit{border-color:var(--cs);box-shadow:0 0 0 1px var(--cs)}
+.instr .new{background:#FFF4CE}
+.cstest{width:380px;border-inline-start:1px solid #eee;display:flex;flex-direction:column;background:#fff;flex:none;transition:width .4s}
+.cstest.closed{width:0;overflow:hidden;border:0}
+.cstest .pvh{font-weight:600;color:#333}
+.empty{border:1px dashed #cfcfcf;border-radius:8px;padding:16px;color:#777;font-size:13px;text-align:center}
+.list .it{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #eee;border-radius:8px;background:#fff;margin-bottom:8px;font-size:14px}
+.list .it.sel{border-color:var(--cs);background:var(--cs-l)}
+.conn{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.conn.x{background:var(--xl)}.conn.o{background:var(--ol)}
+.tcard{border:1px solid #d9d2f0;background:#faf8ff;border-radius:8px;padding:10px 12px;font-size:13px;margin-top:6px}
+.tcard .kv{grid-template-columns:90px 1fr;font-size:13px}
+.act{font-size:12px;color:var(--cs);background:var(--cs-l);border-radius:6px;padding:5px 9px;align-self:flex-start;display:flex;gap:6px;align-items:center}
+.inrow{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #f1f1f1;font-size:14px}
+.inrow .fld{min-height:32px;padding:5px 10px}
+.ai{color:var(--cs);font-size:13px;display:flex;align-items:center;gap:6px}
+/* Excel & Outlook */
+.xlgrid{border-collapse:collapse;font-size:14px;width:100%}
+.xlgrid th{background:var(--xl);color:#fff;text-align:start;padding:8px 10px;font-weight:600}
+.xlgrid td{border:1px solid #e3e3e3;padding:8px 10px}
+.xlgrid tr.newrow td{background:#E9F6EE;animation:hl 1.6s 1}
+.prioH{color:#B10E1C;font-weight:700}
+.olist .m{padding:12px 16px;border-bottom:1px solid #eee;font-size:14px}
+.olist .m.newm{background:#EAF3FC;border-inline-start:4px solid var(--ol)}
+.olist .m b{display:block}
+/* overlays */
+#cursor{position:absolute;left:800px;top:450px;width:26px;height:26px;z-index:40;pointer-events:none;transition:left .7s cubic-bezier(.4,.1,.2,1),top .7s cubic-bezier(.4,.1,.2,1)}
+#cursor svg{filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.rip{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid #FFB900;z-index:39;pointer-events:none;animation:rip .6s ease-out forwards}
+@keyframes rip{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
+.toast{position:absolute;left:50%;top:96px;transform:translateX(-50%);background:#242424;color:#fff;border-radius:8px;padding:10px 18px;font-size:16px;z-index:30;box-shadow:0 8px 20px rgba(0,0,0,.25);animation:fade 2.6s forwards}
+@keyframes fade{0%{opacity:0;transform:translate(-50%,-8px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.callout{position:absolute;z-index:31;background:var(--ok-l);border:2px solid var(--ok);color:#1b4d1e;border-radius:12px;padding:14px 20px;font-size:20px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:pop .4s ease}
+.callout.tip{background:var(--warn-l);border-color:#C19C00;color:#5a4300}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.paste{position:absolute;z-index:32;background:var(--ink);color:#fff;border-radius:6px;padding:4px 10px;font-size:14px;font-weight:600;animation:fade 1.4s forwards}
+/* title & overview scenes */
+.hero{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+.hero .k{font-size:22px;color:var(--jade2);font-weight:600;letter-spacing:.5px}
+.hero h2{font-size:64px;margin:0;color:var(--jade);line-height:1.1}
+.hero p{font-size:24px;color:#6B2A33;margin:0}
+.flow{display:flex;gap:28px;align-items:stretch;margin-top:30px}
+.fstep{width:290px;background:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(60,10,16,.12);overflow:hidden;opacity:0;transform:translateY(24px);transition:all .6s}
+.fstep.in{opacity:1;transform:none}
+.fstep .h{background:var(--jade);color:#fff;padding:14px;font-size:16px}
+.fstep .h b{display:block;font-size:30px;letter-spacing:1px}
+.fstep.abs .h{background:#8C2A36}
+.fstep ul{list-style:none;margin:0;padding:16px;font-size:18px;line-height:1.8}
+.fstep .ok{margin:0 16px 16px;background:var(--ok-l);color:var(--ok);border:1px solid #9ccc9f;border-radius:8px;padding:10px;font-weight:700;font-size:16px}
+.zone{display:flex;gap:28px;width:1240px}
+.zone div{border-radius:10px;padding:10px;font-weight:700;font-size:18px;text-align:center;opacity:0;transition:opacity .6s}
+.zone div.in{opacity:1}
+.tag{font-size:40px;font-weight:700;color:var(--jade);opacity:0;transition:opacity .8s;margin-top:28px}
+.tag.in{opacity:1}
+.need{display:flex;gap:14px;margin-top:10px;opacity:0;transition:opacity .6s}
+.need.in{opacity:1}
+.need .chip{font-size:17px;padding:10px 16px}
+/* teams */
+.tm{display:flex;flex:1}
+.tmrail{width:68px;background:#EBEBEB;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:14px;font-size:11px;color:#555}
+.tmrail .ti{display:flex;flex-direction:column;align-items:center}
+.tmrail .ti.sel{color:#5B5FC7;font-weight:700}
+/* ================= LEARNER ================= */
+#learn{max-width:980px;margin:0 auto;padding:26px 22px 80px}
+.lhero{background:#fff;border-radius:14px;padding:24px 28px;box-shadow:0 2px 10px rgba(0,0,0,.05);margin-bottom:18px}
+.lhero h2{margin:0 0 4px;color:var(--jade);font-size:30px}
+.lhero .meta{color:#6B2A33;font-style:italic}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.toc a{background:var(--jade-l);color:var(--jade);text-decoration:none;border-radius:16px;padding:6px 14px;font-size:14px;font-weight:600}
+.lsec{background:#fff;border-radius:14px;padding:22px 28px;box-shadow:0 2px 10px rgba(0,0,0,.05);margin-bottom:18px}
+.lsec h3{margin:0 0 4px;color:var(--jade);font-size:22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lsec h3 .min{font-size:13px;background:var(--jade-l);border-radius:12px;padding:3px 10px;font-weight:600}
+.lsec h3 .wh{font-size:13px;color:var(--mut);font-weight:400;margin-inline-start:auto}
+.lsec h3 button{font-size:13px;border:1px solid var(--jade);background:#fff;color:var(--jade);border-radius:6px;padding:4px 10px;cursor:pointer;font-weight:600}
+ol.steps{padding-inline-start:0;list-style:none;counter-reset:s;margin:14px 0 0}
+ol.steps>li{counter-increment:s;position:relative;padding:8px 0 10px 44px;border-bottom:1px solid #f0f0f0;line-height:1.5}
+ol.steps>li::before{content:counter(s);position:absolute;inset-inline-start:0;top:8px;width:28px;height:28px;border-radius:50%;background:var(--jade);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+ol.steps>li label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.cbox{position:relative;margin:4px 0 2px;border:1px solid #efd3d7;border-radius:8px;background:#FDF7F8}
+.cbox pre{margin:0;padding:12px 90px 12px 14px;white-space:pre-wrap;font-family:Consolas,"Cascadia Mono",monospace;font-size:14px;line-height:1.5}
+.cbox button{position:absolute;top:8px;inset-inline-end:8px;border:1px solid var(--jade);background:#fff;color:var(--jade);border-radius:6px;padding:4px 10px;font-size:13px;cursor:pointer;font-weight:600}
+.cbox button.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.check{margin-top:14px;background:var(--ok-l);border-inline-start:4px solid var(--ok);border-radius:8px;padding:10px 14px}
+.tipb{margin-top:10px;background:var(--warn-l);border-inline-start:4px solid #C19C00;border-radius:8px;padding:10px 14px}
+.ltable{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+.ltable th{background:var(--jade);color:#fff;text-align:start;padding:9px 12px}
+.ltable td{padding:9px 12px;border-bottom:1px solid #eee;vertical-align:top}
+.tbl4{display:grid;grid-template-columns:170px 1fr;gap:0;margin-top:6px}
+.prog{height:6px;background:#f3e3e5;border-radius:3px;margin-top:12px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--jade);transition:width .3s}
+
+/* agent identity chips */
+.shead .ttl{font-size:25px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shead .agk{display:none;align-items:center;gap:8px;border-radius:20px;padding:6px 16px;font-size:17px;font-weight:700;color:#fff;white-space:nowrap;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.shead .agk.show{display:inline-flex}
+.shead .agk small{font-weight:500;font-size:13px;opacity:.9;border-inline-start:1px solid rgba(255,255,255,.5);padding-inline-start:8px}
+.shead .where{margin-left:0;flex:none;white-space:nowrap}
+.k-pre{background:#1F4E79}.k-own{background:#2E7D32}.k-sp{background:#036C70}.k-setup{background:#5A5A5A}
+.using{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 4px;padding:10px 14px;border-radius:10px;background:#F4F6F8;border-inline-start:6px solid #5A5A5A;font-size:15px}
+.using .uk{font-size:12px;font-weight:700;letter-spacing:.06em;color:#555}
+.using .un{display:inline-flex;align-items:center;gap:6px;color:#fff;border-radius:16px;padding:4px 12px;font-weight:700}
+.using .ut{font-weight:600;color:#333}
+.using .uw{flex-basis:100%;color:#444}
+.using.u-pre{border-color:#1F4E79}.using.u-own{border-color:#2E7D32}.using.u-sp{border-color:#036C70}
+.agmap .ltable td:first-child{white-space:nowrap}
+.agleg{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:13px}
+.agleg span{color:#fff;border-radius:12px;padding:3px 10px;font-weight:600}
+@media print{.topbar,#present{display:none!important}#learn{display:block!important}.cbox button,.lsec h3 button{display:none}}
+/* Agent Builder (current UI) */
+.abh{position:absolute;inset:0;display:flex;flex-direction:column}
+.ab{position:absolute;inset:0;display:flex;background:#fff}
+.abrail{width:44px;border-inline-end:1px solid #eee;display:flex;flex-direction:column;align-items:center;gap:13px;padding-top:12px;color:#616161;font-size:14px;flex:none}
+.abrail .sep{width:22px;height:1px;background:#ddd}
+.abrail .me{margin-top:auto;margin-bottom:12px}
+.ableft{width:38%;border-inline-end:1px solid #eee;position:relative;display:flex;flex-direction:column;flex:none}
+.ableft .tr{position:absolute;top:10px;right:16px;font-size:13px;display:flex;gap:14px;color:#424242}
+.ableft .mid{margin-top:auto;padding:0 40px 70px}
+.ableft h3{font-weight:400;font-size:19px;margin:0 0 12px;color:#242424}
+.abask{border:1px solid #d6d6d6;border-radius:14px;padding:12px 14px;box-shadow:0 2px 6px rgba(0,0,0,.06);font-size:13px;color:#707070}
+.abask .row{display:flex;justify-content:space-between;margin-top:14px;color:#424242;font-size:16px}
+.ableft .disc{font-size:8.5px;color:#888;padding:0 24px 8px}
+.abright{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+.abtop{height:42px;display:flex;align-items:center;justify-content:center;position:relative;flex:none}
+.seg{display:flex;background:#f3f3f3;border-radius:8px;padding:2px;font-size:12.5px}
+.seg span{padding:4px 12px;border-radius:6px;color:#616161;border:1px solid transparent}
+.seg span.sel{background:#fff;color:#242424;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1);border-color:#e0e0e0}
+.abtop .acts{position:absolute;right:14px;top:8px;display:flex;gap:12px;align-items:center;font-size:14px;color:#424242}
+.abcreate{border:1px solid #e0e0e0;background:#f0f0f0;color:#bdbdbd;border-radius:6px;padding:3px 12px;font-size:12.5px;font-weight:600}
+.abcreate.on{background:#242424;color:#fff;border-color:#242424}
+.abscroll{flex:1;overflow:hidden;position:relative}
+.abscroll .inner{width:540px;margin:0 auto;padding:6px 0 160px;transition:transform .5s}
+.abcard{border:1px solid #e6e6e6;border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.abcard h5{margin:0 0 10px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.abcard h5 .i{color:#888;font-weight:400;font-size:11px}
+.abcard h5 .r{margin-inline-start:auto;display:flex;gap:8px;align-items:center;font-weight:400;color:#616161}
+.sbtn{display:inline-block;border:1px solid #d1d1d1;border-radius:6px;padding:3px 9px;font-size:11px;background:#fff;color:#242424}
+.dash{border:1px dashed #cfcfcf;border-radius:8px;padding:12px;text-align:center;font-size:11px;color:#555}
+.abin{border:1px solid #d1d1d1;border-bottom-color:#8a8a8a;border-radius:6px;padding:6px 10px;font-size:12.5px;min-height:30px;white-space:pre-wrap;color:#242424;line-height:1.4}
+.abin.ph:empty::before{content:attr(data-ph);color:#8a8a8a}
+.abin.focus{border-bottom:2px solid var(--ms)}
+.abin.tall{min-height:104px;font-size:12px}
+.abl{font-size:11.5px;font-weight:600;margin:8px 0 4px;color:#242424}
+.wc{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:12px}
+.wtag{font-size:9px;background:#f0f0f0;color:#777;border-radius:4px;padding:1px 5px}
+.wc .sw{margin-inline-start:auto}
+.sw{width:28px;height:15px;border-radius:8px;background:#242424;position:relative;display:inline-block;transition:background .3s;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:15px;width:11px;height:11px;border-radius:50%;background:#fff;transition:left .3s}
+.sw.offt{background:#fff;border:1px solid #616161}.sw.offt::after{left:2px;top:1px;background:#616161}
+.wcico{width:18px;text-align:center;font-size:12px}
+.abhr{height:1px;background:#e6e6e6;margin:5px 0}
+.sprow{display:grid;grid-template-columns:130px 1fr 44px;gap:8px;align-items:center;margin-bottom:6px}
+.sprow .ic{color:#616161;font-size:12px}
+.kfile{display:flex;align-items:center;gap:8px;border:1px solid #e0e0e0;border-radius:8px;padding:7px 10px;font-size:12px;margin-top:8px;text-align:start;background:#fff}
+.abprev{position:absolute;top:42px;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;padding:10px 40px 0}
+.abprev .msgs{width:100%;max-width:640px}
+.chips2{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.chip2{border:1px solid #e0e0e0;border-radius:10px;padding:9px 13px;font-size:12.5px;max-width:250px;text-align:start;background:#fff}
+.chip2 b{display:block;font-size:12px;margin-bottom:3px}
+.abprev .pvin{width:100%;max-width:640px;margin:10px 0 16px}
+
+/* ===== Line 3 lab additions ===== */
+.iui{margin-inline-start:auto;font-size:11.5px;font-weight:600;color:#fff;background:#3A0A10;border-radius:10px;padding:3px 10px;white-space:nowrap}
+.l3-fic{font-size:15px;color:#6B2A33;margin-top:6px;font-style:italic}
+.l3-ol{margin:2px 0 4px;padding-inline-start:20px}
+.l3-ol li{margin:1px 0}
+.l3-andon{margin-top:6px;font-weight:700;color:var(--jade)}
+.l3-ill{font-size:11px;color:#8a8a8a;margin-top:6px;font-style:italic}
+/* Copilot Chat (cc-) */
+.cc-chat{position:absolute;inset:0;display:flex;flex-direction:column}
+.cc-hd{height:46px;display:flex;align-items:center;gap:10px;padding:0 22px;border-bottom:1px solid #eee;flex:none;font-size:15px}
+.cc-hd .hint{margin-inline-start:4px}
+.cc-body{flex:1;position:relative;min-height:0;display:flex;flex-direction:column;padding:10px 56px 0}
+.cc-msgs .ma{font-size:13px;max-width:97%;line-height:1.4}
+.cc-msgs .mu{max-width:72%;font-size:13px}
+.cc-inwrap{margin:8px 56px 12px;border:1px solid #d6d6d6;border-radius:14px;padding:9px 14px;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.05);flex:none;background:#fff}
+.cc-in{min-height:22px;max-height:66px;overflow:hidden;font-size:14px;white-space:pre-wrap;display:flex;flex-direction:column;justify-content:flex-end;color:#242424;line-height:1.4}
+.cc-in:empty::before{content:attr(data-ph);color:#8a8a8a}
+.cc-in.focus{color:#242424}
+.cc-tools{display:flex;align-items:center;gap:12px;margin-top:4px;font-size:18px;color:#424242}
+.cc-tools .hint{font-size:12px}
+.cc-send{margin-inline-start:auto;color:var(--ms)}
+.cc-att{display:flex;gap:8px;flex-wrap:wrap}
+.cc-att .chip{margin-bottom:6px}
+.cc-uatt .chip{margin-bottom:6px;font-size:12px}
+.cc-agi{width:22px;height:22px;border-radius:6px;background:#fff;border:1px solid #e0e0e0;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.cc-intro{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.cc-intro .cc-agi{width:56px;height:56px;font-size:28px;border-radius:14px}
+.cc-intro h2{font-size:24px;margin:0}
+.ri.cc-new{background:#fbe7ea}
+.cc-card{border:1px solid #eadadd;background:#fdf7f8;border-radius:8px;padding:7px 12px;margin:5px 0;font-size:12.5px;line-height:1.45}
+.cc-code{font-family:Consolas,"Cascadia Mono",monospace;font-size:11.5px;background:#1e1e1e;color:#d4d4d4;border-radius:8px;padding:8px 12px;white-space:pre-wrap;margin:6px 0}
+.cc-bars{display:grid;gap:3px 8px;font-size:11.5px;align-items:center;margin:4px 0 6px}
+.cc-bars i{display:block;height:11px;background:var(--jade);border-radius:3px}
+.cc-cols{display:flex;align-items:flex-end;gap:8px;height:112px;padding:4px 0 6px;max-width:560px}
+.cc-cols div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:11px;gap:2px;height:100%}
+.cc-cols i{display:block;width:100%;background:#d9a5ac;border-radius:3px 3px 0 0}
+.cc-cols .hot i{background:var(--jade)}
+.cc-2col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cc-steps div{font-size:13px;padding:2px 0;color:#2e7d32}
+.cc-tbl{border-collapse:collapse;font-size:12px;width:100%;margin:4px 0}
+.cc-tbl th,.cc-tbl td{border:1px solid #e6d6d9;padding:3px 7px;text-align:start;vertical-align:top}
+.cc-tbl th{background:#f6e6e9}
+/* Agent Builder describe pane */
+.ab-dtab{padding:12px 18px 0;font-size:13px;font-weight:600;color:#242424}
+.ab-dmsgs{padding:8px 18px;gap:8px}
+.ab-din{min-height:20px;max-height:120px;overflow:hidden;font-size:12px;white-space:pre-wrap;color:#242424;display:flex;flex-direction:column;justify-content:flex-end}
+.ab-din.ph:empty::before{content:attr(data-ph);color:#8a8a8a}
+.abprev .ma{font-size:13px}
+/* OneDrive (od-) */
+.od-top{height:46px;display:flex;align-items:center;gap:14px;padding:0 16px;background:#0F6CBD;color:#fff;flex:none}
+.od-main{flex:1;display:flex;min-height:0}
+.od-nav{width:210px;background:#fafafa;border-inline-end:1px solid #eee;padding:14px 10px;font-size:14px;flex:none}
+.od-nav div{padding:8px 10px;border-radius:6px}
+.od-nav .sel{background:#e8e8e8;font-weight:600}
+.od-work{flex:1;padding:16px 24px;position:relative}
+.od-cmd{display:flex;gap:10px;margin-bottom:12px}
+.od-bc{font-size:20px;margin-bottom:10px}
+.od-row{display:grid;grid-template-columns:34px 1fr 160px 160px;gap:10px;align-items:center;padding:9px 8px;border-bottom:1px solid #f0f0f0;font-size:14px}
+.od-row.h{color:#666;font-size:13px;font-weight:600}
+.od-fold{color:#E8A317;font-size:20px}
+.od-row.new{animation:hl 1.6s 1;background:#FDF7F8}
+/* SharePoint (sp-) */
+.sp-top{height:46px;display:flex;align-items:center;gap:14px;padding:0 16px;background:#036C70;color:#fff;flex:none}
+.sp-top .srch,.tm-top .srch{margin:0 auto;width:400px;background:rgba(255,255,255,.92);border-radius:6px;padding:6px 12px;font-size:13px;color:#666}
+.sp-site{display:flex;align-items:center;gap:12px;padding:10px 22px;border-bottom:1px solid #eee;flex:none}
+.sp-logo{width:40px;height:40px;border-radius:8px;background:var(--jade);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.sp-main{flex:1;display:flex;min-height:0;position:relative}
+.sp-nav{width:170px;padding:12px 10px;font-size:14px;border-inline-end:1px solid #eee;flex:none}
+.sp-nav div{padding:8px 10px;border-radius:6px}
+.sp-nav .sel{background:#e6f2f2;font-weight:600}
+.sp-lib{flex:1;padding:8px 22px;min-width:0;position:relative}
+.sp-cmd{display:flex;gap:6px;border-bottom:1px solid #eee;padding-bottom:6px;margin-bottom:6px}
+.sp-c{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:6px;font-size:14px;color:#242424}
+.sp-bc{font-size:20px;margin:6px 0 10px;display:inline-block}
+.sp-row{display:grid;grid-template-columns:26px 1fr 110px 130px;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid #f0f0f0;font-size:13.5px}
+.sp-row span{display:flex;align-items:center;gap:6px;min-width:0}
+.sp-row.sp-h{color:#666;font-size:13px;font-weight:600}
+.sp-row.sel{background:#E6F2F2}
+.sp-row.new{animation:hl 1.6s 1}
+.sp-ck{width:16px;height:16px;border:1px solid #888;border-radius:50%;display:inline-block!important}
+.sp-row.sel .sp-ck{background:#036C70;border-color:#036C70}
+.sp-empty{color:#777;font-size:14px;padding:30px;text-align:center}
+.sp-pane{width:600px;border-inline-start:1px solid #eee;display:flex;flex-direction:column;background:#fff;flex:none}
+.sp-pane .msgs{padding:10px 14px}
+.sp-pane .ma{font-size:12px;max-width:100%}
+.sp-pane .mu{font-size:12.5px}
+.sp-agf{width:20px;height:22px;border-radius:4px;background:#5B2EBF;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+/* Teams (tm-) */
+.tm-top{height:44px;display:flex;align-items:center;gap:14px;padding:0 16px;background:#464775;color:#fff;flex:none}
+.tm{min-height:0}
+.tm-list{width:250px;background:#f5f5f5;border-inline-end:1px solid #e6e6e6;padding:14px;font-size:14px;flex:none}
+.tm-team{font-weight:600;margin:12px 0 6px}
+.tm-ch{padding:7px 10px 7px 22px;border-radius:6px}
+.tm-ch.sel{background:#fff;font-weight:600}
+.tm-conv{flex:1;display:flex;flex-direction:column;min-width:0;background:#fafafa}
+.tm-hd{height:48px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid #e6e6e6;background:#fff;flex:none}
+.tm-agents{margin-inline-start:auto;display:flex;align-items:center;gap:6px;font-size:12px;background:#fbe7ea;border-radius:12px;padding:3px 10px}
+.tm-msgs{flex:1;padding:12px 24px;gap:10px}
+.tm-post{background:#fff;border:1px solid #e6e6e6;border-radius:8px;padding:10px 14px;font-size:13.5px;max-width:90%;display:flex;gap:10px;align-self:flex-start}
+.tm-post .av{flex:none}
+.tm-post .who{font-weight:600;font-size:13px;margin-bottom:2px}
+.tm-post .who span{font-weight:400;color:#777;margin-inline-start:8px;font-size:12px}
+.tm-post.bot{border-inline-start:4px solid var(--jade)}
+.tm-at{color:#5B5FC7;font-weight:600;background:#ECEDFA;border-radius:4px;padding:0 3px}
+.tm-comp{margin:8px 24px 14px;border:1px solid #d6d6d6;border-radius:8px;background:#fff;padding:9px 12px;position:relative;flex:none}
+.tm-in{min-height:22px;max-height:60px;overflow:hidden;font-size:14px;white-space:pre-wrap;display:flex;flex-direction:column;justify-content:flex-end}
+.tm-in:empty::before{content:attr(data-ph);color:#8a8a8a}
+.tm-tools{display:flex;gap:14px;margin-top:4px;font-size:16px;color:#555}
+.tm-send{margin-inline-start:auto;color:#5B5FC7}
+/* learner additions */
+.fic{background:#FDF7F8;border-inline-start:4px solid var(--jade);border-radius:8px;padding:8px 12px;font-size:14px}
+.files{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px;padding:12px 14px;background:#FDF7F8;border:1px solid #efd3d7;border-radius:10px}
+.dlb{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--jade);background:#fff;color:var(--jade);border-radius:8px;padding:7px 12px;font-weight:600;cursor:pointer;font-size:13.5px}
+.dlb:hover{background:#fbe7ea}
+.plab{font-size:13px;font-weight:600;color:#6B2A33;margin-top:6px}
+details.jp,details.full{margin:4px 0 6px}
+details.jp summary,details.full summary{cursor:pointer;color:var(--jade);font-weight:600;font-size:13.5px;padding:3px 0}
+details.full{background:#FDF7F8;border:1px dashed #e0a3ab;border-radius:8px;padding:6px 12px;margin-top:12px}
+.cbox.jpbox pre{font-family:"Yu Gothic UI","Meiryo",Consolas,monospace}
+.sprow2{display:grid;grid-template-columns:70px 1fr;gap:4px 10px;align-items:center;margin:6px 0 10px}
+.wbtn{font-size:12px;border:1px solid var(--jade);background:#fff;color:var(--jade);border-radius:6px;padding:2px 8px;cursor:pointer;font-weight:600}
+.aha{margin-top:10px;background:#fbe7ea;border-inline-start:4px solid var(--jade);border-radius:8px;padding:10px 14px;font-size:14.5px}
+.check ul{margin:6px 0 0;padding-inline-start:20px}
+.lsec h3 .wh{margin-inline-start:auto}
+
+@media (max-width:640px){.topbar{position:static;flex-wrap:wrap;gap:8px}.topbar .sub{display:none}.modes button{padding:6px 10px;font-size:13px}
+#learn{padding:14px 10px 60px}.lhero,.lsec{padding:16px}.dlb{max-width:100%;word-break:break-all;text-align:start}
+.cbox pre{padding:12px 74px 12px 12px;font-size:13px}.lsec h3 .wh{margin-inline-start:0}.sprow2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="topbar">
+<div><h1>Lab: From Andon to Agent</h1><div class="sub">Toyota Group OpCos · MS-4019 · Line 3 Genba Assistant · Sakura Mobility Components (fictional)</div></div>
+<div class="sp"></div>
+<div class="modes"><button id="mPresent" class="on" type="button">▶ Presenter walkthrough</button><button id="mLearn" type="button">📋 Learner guide</button></div>
+</div>
+
+<!-- ============ PRESENTER ============ -->
+<section id="present">
+<div id="stageWrap"><div id="stage">
+<div class="shead"><span class="badge" id="sBadge"></span><span class="ttl" id="sTitle"></span><span class="time" id="sTime"></span><span class="agk" id="sAgent"></span><span class="where" id="sWhere"></span></div>
+<div class="winArea" id="winArea"></div>
+<div class="dots" id="dots"></div>
+<div class="capBar"><div class="capNum"><b id="capN">1</b><span id="capOf">of 1</span></div><div class="capText"><div class="c1" id="cap1"></div><div class="c2" id="cap2"></div></div><div class="capCopy" id="capCopy"><b>Paste this</b><pre id="capPre"></pre><button type="button" id="capBtn">Copy</button></div></div>
+<div id="cursor"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 2l16 9.5-7 1.6-3.6 6.9z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+</div></div>
+<div class="ctrl">
+<select id="sceneSel" aria-label="Jump to section"></select>
+<button type="button" id="bPrev">◀ Back</button>
+<button type="button" id="bReplay">↻ Replay step</button>
+<button type="button" id="bNext">Next ▶</button>
+<button type="button" id="bAuto">⏵ Auto-play</button>
+<span>Speed</span><select id="speed"><option value="0.7">Slow</option><option value="1" selected>Normal</option><option value="1.6">Fast</option></select>
+<div class="sp"></div>
+<span><span class="kbd">→</span>/<span class="kbd">Space</span> next · <span class="kbd">←</span> back · <span class="kbd">R</span> replay · <span class="kbd">A</span> auto · <span class="kbd">F</span> full screen</span>
+</div>
+</section>
+
+<!-- ============ LEARNER ============ -->
+<section id="learn" class="hidden"><div class="lhero"><h2>Lab: From Andon to Agent</h2><div class="meta">Line 3 Genba Assistant · MS-4019 Transform your everyday business processes with agents (Beginner) · Toyota Group OpCos</div><p class="fic">Sakura Mobility Components, Aiko Tanaka and every name, number and document in this lab are <b>fictional</b> — training content only, not Toyota information.</p><p><b>You need:</b> a licensed Microsoft 365 Copilot work account, the 4 lab files below, a OneDrive folder.</p><div id="files" class="files"><b style="margin-inline-end:4px">⬇ Lab files:</b><button type="button" class="dlb" data-dl="log"><span class="docx xlsx">X</span>Line3_Door_Assembly_Defect_Log_W41-W48.xlsx</button><button type="button" class="dlb" data-dl="sw"><span class="docx">W</span>Standardized_Work_Door_Hinge_Mounting_L3.docx</button><button type="button" class="dlb" data-dl="an"><span class="docx">W</span>Andon_and_Escalation_Rules_Line3.docx</button><button type="button" class="dlb" data-dl="a3"><span class="docx">W</span>A3_Draft_Door_Gap_Defects_Line3.docx</button><span class="hint" style="flex-basis:100%">Files are created in your browser. Save all 4, then put them in OneDrive › <b>Line3-Lab</b>. Fictional sample content for this lab only.</span></div><p style="margin:0"><b>Step 1 Ask</b> (Ex 1) → <b>Step 2 Analyse</b> (Ex 2–5) → <b>Step 3 Build</b> (Ex 6–7) → <b>Step 4 Share</b> (Ex 8–9). Tick each step as you go — your progress is kept in this browser.</p><div class="prog"><i id="progBar"></i></div><div class="toc"><a href="#ex0">0 · Set up</a><a href="#ex1">1 · Prompt Coach</a><a href="#ex2">2 · Analyst</a><a href="#ex3">3 · Researcher</a><a href="#ex4">4 · Idea Coach</a><a href="#ex5">5 · Writing Coach</a><a href="#ex6">6 · Create agent</a><a href="#ex7">7 · Test</a><a href="#ex8">8 · Share</a><a href="#wrap">Wrap-up</a><a href="#fix">If something goes wrong</a></div><div class="agmap"><h3 style="margin:18px 0 2px;color:var(--jade)">Which agent am I using?</h3><div class="agleg"><span class="k-pre">Prebuilt agent (ready to use)</span><span class="k-own">Your own agent (Agent Builder)</span><span class="k-setup">Setup</span></div><table class="ltable"><tr><th>Exercise</th><th>Agent / tool</th><th>Type</th><th>Time</th></tr><tr><td><a href="#ex0">Exercise 0</a></td><td><span class="un k-setup" style="color:#fff;border-radius:12px;padding:2px 10px;font-weight:700;display:inline-block">🧰 No agent yet</span></td><td>Setup</td><td>5 min</td></tr><tr><td><a href="#ex1">Exercise 1</a></td><td><span class="un k-pre" style="color:#fff;border-radius:12px;padding:2px 10px;font-weight:700;display:inline-block">✍ Prompt Coach</span></td><td>Prebuilt agent</td><td>5 min</td></tr><tr><td><a href="#ex2">Exercise 2</a></td><td><span class="un k-pre" style="color:#fff;border-radius:12px;padding:2px 10px;font-weight:700;display:inline-block">📊 Analyst</span></td><td>Prebuilt agent</td><td>12 min</td></tr><tr><td><a href="#ex3">Exercise 3</a></td><td><span class="un k-pre" style="color:#fff;border-radius:12px;padding:2px 10px;font-weight:700;display:inline-block">🔎 Researcher</span></td><td>Prebuilt agent</td><td>8 min</td></tr><tr><td><a href="#ex4">Exercise 4</a></td><td><span class="un k-pre" style="color:#fff;border-radius:12px;padding:2px 10px;font-weight:700;display:inline-block">💡 Idea Coach</span></td><td>Prebuilt agent</td><td>8 min</td></tr><tr><td><a href="#ex5">Exercise 5</a></td><td><span class="un k-pre" style="color:#fff;border-radius:12px;padding:2px 10px;font-weight:700;display:inline-block">📝 Writing Coach</span></td><td>Prebuilt agent</td><td>8 min</td></tr><tr><td><a href="#ex6">Exercise 6</a></td><td><span class="un k-own" style="color:#fff;border-radius:12px;padding:2px 10px;font-weight:700;display:inline-block">🛠 Agent Builder</span></td><td>Build your own agent</td><td>20 min</td></tr><tr><td><a href="#ex7">Exercise 7</a></td><td><span class="un k-own" style="color:#fff;border-radius:12px;padding:2px 10px;font-weight:700;display:inline-block">🤖 Line 3 Genba Assistant</span></td><td>Your agent · testing</td><td>10 min</td></tr><tr><td><a href="#ex8">Exercise 8</a></td><td><span class="un k-own" style="color:#fff;border-radius:12px;padding:2px 10px;font-weight:700;display:inline-block">🤖 Line 3 Genba Assistant</span></td><td>Your agent · shared with your team</td><td>8 min</td></tr><tr><td>Wrap-up</td><td></td><td></td><td>6 min</td></tr><tr><th colspan="3">Total</th><th>90 min</th></tr></table></div></div><div class="lsec" id="ex0"><h3>Exercise 0: Set up <span class="min">5 min</span><span class="wh">Browser · OneDrive</span><button type="button" data-watch="1">▶ Watch</button></h3><div class="using u-setup"><span class="uk">IN THIS EXERCISE</span><span class="un k-setup">🧰 No agent yet</span><span class="ut">Setup</span><span class="uw">📍 Find it: Microsoft 365 Copilot app → Chat, and OneDrive</span></div><ol class="steps"><li><label><input type="checkbox"> <span>Sign in with your licensed work account and open the <b>Microsoft 365 Copilot</b> app → <b>Chat</b>.</span></label></li><li><label><input type="checkbox"> <span>Check that <b>Agents</b> are listed in the left pane (Prompt Coach, Analyst, Researcher, Idea Coach, Writing Coach).</span></label></li><li><label><input type="checkbox"> <span>Download the 4 lab files from <a href="#files">Lab files</a> above.</span></label></li><li><label><input type="checkbox"> <span>In OneDrive, create a folder with this name and save the 4 files in it:</span></label><div class="cbox"><pre>Line3-Lab</pre><button type="button">Copy</button></div></li></ol><div class="check">✅ <b>Check:</b> Copilot Chat is open and Agents are listed in the left pane.</div></div><div class="lsec" id="ex1"><h3>Exercise 1: Prompt Coach — fix a weak prompt <span class="min">5 min</span><span class="wh">Copilot Chat → Agents → Prompt Coach</span><button type="button" data-watch="2">▶ Watch</button></h3><div class="using u-pre"><span class="uk">YOU'LL USE</span><span class="un k-pre">✍ Prompt Coach</span><span class="ut">Prebuilt agent</span><span class="uw">📍 Find it: Copilot Chat → left pane → Agents → Prompt Coach</span></div><ol class="steps"><li><label><input type="checkbox"> <span>In the left pane, under <b>Agents</b>, open <b>Prompt Coach</b>.</span></label></li><li><label><input type="checkbox"> <span>Paste this prompt and send it:</span></label><div class="plab">Prompt <span class="hint">(English)</span></div><div class="cbox"><pre>Improve this prompt so Copilot gives me a useful answer:
+"help me with the quality problem on line 3"
+Use Goal, Context, Source and Expectations, explain each change, and give me a reusable template I can save for future problem-solving requests.</pre><button type="button">Copy</button></div><details class="jp"><summary>日本語 · Japanese prompt</summary><div class="cbox jpbox"><pre>次のプロンプトを、Copilotが役立つ回答を返せるように改善してください：
+「ライン3の品質問題を手伝って」
+目的（Goal）・背景（Context）・情報源（Source）・期待する出力（Expectations）の観点で、変更理由も説明し、今後の問題解決依頼に再利用できるテンプレートも作成してください。</pre><button type="button">Copy</button></div></details></li></ol><div class="check">✅ <b>Check:</b> a rewritten prompt using <b>Goal, Context, Source and Expectations</b>, with each change explained, plus a <b>reusable template</b>.</div><div class="aha">✨ <b>Aha:</b> Learners see that a 7-word request becomes a precise brief — the single biggest habit change for new licence holders.</div></div><div class="lsec" id="ex2"><h3>Exercise 2: Analyst — Pareto the Line 3 defects <span class="min">12 min</span><span class="wh">Copilot Chat → Agents → Analyst</span><button type="button" data-watch="3">▶ Watch</button></h3><div class="using u-pre"><span class="uk">YOU'LL USE</span><span class="un k-pre">📊 Analyst</span><span class="ut">Prebuilt agent</span><span class="uw">📍 Find it: Copilot Chat → left pane → Agents → Analyst</span></div><ol class="steps"><li><label><input type="checkbox"> <span>Open <b>Analyst</b>.</span></label></li><li><label><input type="checkbox"> <span>Attach <b>Line3_Door_Assembly_Defect_Log_W41-W48.xlsx</b>: select <b>+</b> → upload it, or attach it from OneDrive (Line3-Lab).</span></label></li><li><label><input type="checkbox"> <span>Paste this prompt and send it:</span></label><div class="plab">Prompt <span class="hint">(English)</span></div><div class="cbox"><pre>I'm a quality engineer at an automotive parts plant. Analyze the attached Line 3 defect log (weeks W41–W48).
+1. Build a Pareto of Qty Defective by Defect Type and by Process.
+2. Show the weekly trend for 'Door gap out of spec' and 'Flush mismatch', split by Day vs Night shift.
+3. Cross-tab Root Cause Category (5M) against Process.
+4. Tell me in 3 bullets what changed in W46–W48 and which process I should go and see (genchi genbutsu) first.
+Show the charts and the code you used.</pre><button type="button">Copy</button></div><details class="jp"><summary>日本語 · Japanese prompt</summary><div class="cbox jpbox"><pre>私は自動車部品工場の品質エンジニアです。添付のライン3不良記録（W41〜W48）を分析してください。
+1. 不良区分別・工程別の不良数でパレート図を作成
+2. 「ドア隙間規格外」「段差不良」の週次推移を昼勤／夜勤別に表示
+3. 要因区分（5M）×工程のクロス集計
+4. W46〜W48で何が変わったか、まず現地現物で確認すべき工程はどこかを3点で要約
+グラフと使用したコードも示してください。</pre><button type="button">Copy</button></div></details></li></ol><div class="check">✅ <b>Check:</b> Analyst writes and runs Python, then reports:<ul><li>Total defective: <b>172</b>. Top defect type: <b>Door gap out of spec (103)</b>, then <b>Flush mismatch (33)</b>.</li><li>Top process: <b>Door hinge mounting — 136 of 172</b>.</li><li>Hinge mounting ~8/week in W41–W44 → <b>28 (W46), 38 (W47), 33 (W48)</b>.</li><li>Hinge defects in W46–W48: <b>Night 90 vs Day 9</b>.</li><li>Leading 5M cause: <b>Machine (torque tool drift) 88</b>.</li><li>Go and see first: <b>Door hinge mounting (DR-4410-L/R)</b>.</li></ul></div><div class="aha">✨ <b>Aha:</b> Analyst reasons step by step and writes Python to run the numbers — learners watch it find the night-shift spike on hinge mounting and the 'Machine (torque tool drift)' cluster without touching a pivot table.</div></div><div class="lsec" id="ex3"><h3>Exercise 3: Researcher — build the evidence for the A3 <span class="min">8 min</span><span class="wh">Copilot Chat → Agents → Researcher</span><button type="button" data-watch="4">▶ Watch</button></h3><div class="using u-pre"><span class="uk">YOU'LL USE</span><span class="un k-pre">🔎 Researcher</span><span class="ut">Prebuilt agent</span><span class="uw">📍 Find it: Copilot Chat → left pane → Agents → Researcher</span></div><ol class="steps"><li><label><input type="checkbox"> <span>Open <b>Researcher</b>.</span></label></li><li><label><input type="checkbox"> <span>Paste this prompt and send it:</span></label><div class="plab">Prompt <span class="hint">(English)</span></div><div class="cbox"><pre>Research how automotive assembly plants prevent door-gap and flush defects caused by fastening-tool (DC nutrunner) torque drift and operator re-torquing.
+Cover: typical root causes, error-proofing (poka-yoke) ideas, tool-verification routines, and how leading plants confirm a countermeasure before closing a problem-solving report.
+Also check my recent emails, chats and files for anything about 'Line 3', 'door gap' or 'T-07'.
+Give me a structured report with sources, and finish with 5 questions I should ask at the genba.</pre><button type="button">Copy</button></div><details class="jp"><summary>日本語 · Japanese prompt</summary><div class="cbox jpbox"><pre>DCナットランナーのトルクずれや作業者の増し締めが原因で起きるドアの隙間・段差不良を、自動車組立工場がどのように防いでいるか調査してください。
+主な真因、ポカヨケのアイデア、工具点検の仕組み、問題解決報告をクローズする前の対策効果確認の方法を含めてください。
+また、私の最近のメール・チャット・ファイルから「ライン3」「ドア隙間」「T-07」に関する情報も確認してください。
+出典付きの構成化レポートにまとめ、最後に現場で確認すべき質問を5つ挙げてください。</pre><button type="button">Copy</button></div></details></li><li><label><input type="checkbox"> <span>Answer any clarifying question it asks (one or two lines is enough).</span></label></li><li><label><input type="checkbox"> <span>Wait — research can take several minutes.</span></label></li></ol><div class="tipb">💡 Researcher is slow? Go on with Exercise 4 (Idea Coach) and come back.</div><div class="check">✅ <b>Check:</b> a structured report <b>with citations</b> (root causes, poka-yoke, tool verification, confirming a countermeasure) and <b>5 questions to ask at the genba</b>. The work-data part may find nothing in a lab tenant — that's fine.</div><div class="aha">✨ <b>Aha:</b> Researcher runs a multi-step investigation across the web AND the learner's own work data, then cites everything — a first-pass literature review in minutes.</div></div><div class="lsec" id="ex4"><h3>Exercise 4: Idea Coach — brainstorm poka-yoke countermeasures <span class="min">8 min</span><span class="wh">Copilot Chat → Agents → Idea Coach</span><button type="button" data-watch="5">▶ Watch</button></h3><div class="using u-pre"><span class="uk">YOU'LL USE</span><span class="un k-pre">💡 Idea Coach</span><span class="ut">Prebuilt agent</span><span class="uw">📍 Find it: Copilot Chat → left pane → Agents → Idea Coach (or Get agents)</span></div><ol class="steps"><li><label><input type="checkbox"> <span>Open <b>Idea Coach</b>.</span></label></li><li><label><input type="checkbox"> <span>Paste this prompt and send it:</span></label><div class="plab">Prompt <span class="hint">(English)</span></div><div class="cbox"><pre>Help me brainstorm countermeasures for door-gap defects at a hinge-mounting process where the torque tool sometimes shows OK but the gap is still out of spec, and operators sometimes re-hit bolts.
+Guide me through the session: first ask me about constraints (takt time 62 s, budget, night-shift skill levels), then generate ideas across the 5M categories, then help me rank them by effort vs. impact and pick 2 to trial this week.</pre><button type="button">Copy</button></div><details class="jp"><summary>日本語 · Japanese prompt</summary><div class="cbox jpbox"><pre>ヒンジ取付工程で、トルク工具はOK表示なのにドア隙間が規格外になったり、作業者がボルトを増し締めしたりする問題があります。対策のブレインストーミングを手伝ってください。
+まず制約条件（タクトタイム62秒、予算、夜勤のスキルレベル）について質問し、次に5Mの観点でアイデアを出し、最後に工数×効果で順位付けして今週試す2案を選ぶ手助けをしてください。</pre><button type="button">Copy</button></div></details></li><li><label><input type="checkbox"> <span>Answer its questions about your constraints.</span></label></li></ol><div class="check">✅ <b>Check:</b> a facilitated brainstorm: <b>questions first</b>, ideas by <b>5M</b>, an <b>effort / impact</b> ranking, and <b>2 picks</b> to trial this week.</div><div class="aha">✨ <b>Aha:</b> Idea Coach runs a facilitated session — it asks questions first, then structures ideas — like having a kaizen facilitator on call.</div></div><div class="lsec" id="ex5"><h3>Exercise 5: Writing Coach — turn rough notes into a clear A3 <span class="min">8 min</span><span class="wh">Copilot Chat → Agents → Writing Coach</span><button type="button" data-watch="6">▶ Watch</button></h3><div class="using u-pre"><span class="uk">YOU'LL USE</span><span class="un k-pre">📝 Writing Coach</span><span class="ut">Prebuilt agent</span><span class="uw">📍 Find it: Copilot Chat → left pane → Agents → Writing Coach (or Get agents)</span></div><ol class="steps"><li><label><input type="checkbox"> <span>Open <b>Writing Coach</b>.</span></label></li><li><label><input type="checkbox"> <span>Attach <b>A3_Draft_Door_Gap_Defects_Line3.docx</b>.</span></label></li><li><label><input type="checkbox"> <span>Paste this prompt and send it:</span></label><div class="plab">Prompt <span class="hint">(English)</span></div><div class="cbox"><pre>Here is my rough A3 problem-solving draft (attached). Coach me — don't just rewrite it.
+1. Point out where the Background, Current Condition and Goal are vague or not measurable.
+2. Suggest a sharper version of each section in plain, factual language suitable for plant leadership, using numbers placeholders like [x defects/week] where I need data.
+3. Keep it to what would fit on one A3 sheet.
+4. Ask me up to 3 questions that would make the root-cause section stronger.</pre><button type="button">Copy</button></div><details class="jp"><summary>日本語 · Japanese prompt</summary><div class="cbox jpbox"><pre>添付のA3問題解決レポートの下書きを見て、書き直すだけでなくコーチングしてください。
+1. 背景・現状・目標のうち、あいまいな箇所や測定できない箇所を指摘
+2. 工場幹部向けに事実ベースで簡潔な改善案を提示（データが必要な箇所は［週x件］のようなプレースホルダーで）
+3. A3用紙1枚に収まる分量にする
+4. 真因分析を強化するための質問を最大3つ</pre><button type="button">Copy</button></div></details></li></ol><div class="check">✅ <b>Check:</b> feedback on vague wording (<i>“a lot”</i>, <i>“normal level”</i>), sharper sections with <b>[placeholders]</b>, and <b>no more than 3 questions</b>.</div><div class="aha">✨ <b>Aha:</b> Writing Coach explains WHY each line is weak ("'a lot' is not a measurable goal") — learners improve their own writing instead of copy-pasting.</div></div><div class="lsec" id="ex6"><h3>Exercise 6: Create the agent — Describe, then Configure <span class="min">20 min</span><span class="wh">Copilot Chat → Agents → Create agent</span><button type="button" data-watch="7">▶ Watch</button></h3><div class="using u-own"><span class="uk">YOU'LL USE</span><span class="un k-own">🛠 Agent Builder</span><span class="ut">Build your own agent</span><span class="uw">📍 Find it: Copilot Chat → left pane → Create agent (opens Agent Builder: Describe and Configure tabs)</span></div><ol class="steps"><li><label><input type="checkbox"> <span>Select <b>Create agent</b> (New agent). Stay on <b>Describe</b>.</span></label></li><li><label><input type="checkbox"> <span>Paste this description and send it. Copilot drafts a name, description and instructions.</span></label><div class="plab">Describe <span class="hint">(English)</span></div><div class="cbox"><pre>Create an agent called "Line 3 Genba Assistant" for team leaders and operators on a door-assembly line.
+It answers questions about standardized work for door hinge mounting and about Andon and quality-escalation rules, using only the documents I provide.
+It should answer in short, step-by-step bullets that a team leader can read on the shop floor, say which document and section the answer came from, and tell the user to pull the Andon cord or call the Group Leader when the answer involves a safety or quality risk.
+Respond in the same language the user writes in (Japanese or English).</pre><button type="button">Copy</button></div><details class="jp"><summary>日本語 · Japanese prompt</summary><div class="cbox jpbox"><pre>ドア組立ラインのチームリーダーと作業者向けに「ライン3 現場アシスタント」というエージェントを作成してください。
+提供する資料だけを使って、ドアヒンジ取付の標準作業と、アンドン・品質エスカレーションのルールに関する質問に答えます。
+現場で読めるよう短い箇条書きの手順で回答し、根拠となった資料名と章を示し、安全や品質のリスクがある場合はアンドンを引くか組長に連絡するよう伝えてください。
+ユーザーが書いた言語（日本語または英語）で回答してください。</pre><button type="button">Copy</button></div></details></li><li><label><input type="checkbox"> <span>Open the <b>Configure</b> tab. <button type="button" class="wbtn" data-watch="8">▶ Watch Configure</button> <b>Name:</b></span></label><div class="cbox"><pre>Line 3 Genba Assistant</pre><button type="button">Copy</button></div></li><li><label><input type="checkbox"> <span><b>Description:</b></span></label><div class="cbox"><pre>Answers Line 3 team leaders' questions on door hinge mounting standardized work and Andon escalation rules.</pre><button type="button">Copy</button></div></li><li><label><input type="checkbox"> <span><b>Instructions:</b> replace the draft with this block:</span></label><div class="cbox"><pre>You are the Line 3 Genba Assistant for Sakura Mobility Components (fictional).
+- Answer ONLY from the attached knowledge: the Standardized Work Sheet for Door Hinge Mounting and the Andon &amp; Escalation Rules.
+- Format: max 6 numbered steps, then "Source: &lt;document&gt; – &lt;section&gt;".
+- If torque, gap, safety or a customer-plant defect is involved, end with: "If in doubt, stop and pull the Andon."
+- If the answer is not in the documents, say "I can't find this in the Line 3 standards — please ask your Group Leader." Do not guess.
+- Use simple words; many users are new operators.</pre><button type="button">Copy</button></div></li><li><label><input type="checkbox"> <span><b>Knowledge → Upload files:</b> <b>Standardized_Work_Door_Hinge_Mounting_L3.docx</b> and <b>Andon_and_Escalation_Rules_Line3.docx</b>. Wait until both show Ready.</span></label></li><li><label><input type="checkbox"> <span>Turn <b>Web search</b> OFF.</span></label></li><li><label><input type="checkbox"> <span><b>Suggested prompts</b> (starter prompts): add these 3 — a title and a message each.</span></label><div class="sprow2"><span class="hint">Title 1</span><div class="cbox"><pre>Torque NG twice</pre><button type="button">Copy</button></div><span class="hint">Message 1</span><div class="cbox"><pre>The nutrunner showed NG twice — what do I do?</pre><button type="button">Copy</button></div></div><div class="sprow2"><span class="hint">Title 2</span><div class="cbox"><pre>Door gap tolerance</pre><button type="button">Copy</button></div><span class="hint">Message 2</span><div class="cbox"><pre>What is the door gap tolerance at Process 3-07?</pre><button type="button">Copy</button></div></div><div class="sprow2"><span class="hint">Title 3</span><div class="cbox"><pre>Customer-plant defect</pre><button type="button">Copy</button></div><span class="hint">Message 3</span><div class="cbox"><pre>A defect was found at the customer plant. Who responds and how fast?</pre><button type="button">Copy</button></div></div></li><li><label><input type="checkbox"> <span>Select <b>Create</b>.</span></label></li></ol><details class="full"><summary>Full lab-sheet text for the Configure tab (English + 日本語)</summary><div class="plab">Configure <span class="hint">(English)</span></div><div class="cbox"><pre>INSTRUCTIONS (paste into the Configure tab)
+You are the Line 3 Genba Assistant for Sakura Mobility Components (fictional).
+- Answer ONLY from the attached knowledge: the Standardized Work Sheet for Door Hinge Mounting and the Andon &amp; Escalation Rules.
+- Format: max 6 numbered steps, then "Source: &lt;document&gt; – &lt;section&gt;".
+- If torque, gap, safety or a customer-plant defect is involved, end with: "If in doubt, stop and pull the Andon."
+- If the answer is not in the documents, say "I can't find this in the Line 3 standards — please ask your Group Leader." Do not guess.
+- Use simple words; many users are new operators.
+
+KNOWLEDGE: upload Standardized_Work_Door_Hinge_Mounting_L3.docx and Andon_and_Escalation_Rules_Line3.docx (or point to the SharePoint folder that holds them).
+
+STARTER PROMPTS
+1. The nutrunner showed NG twice — what do I do?
+2. What is the door gap tolerance at Process 3-07?
+3. A defect was found at the customer plant. Who responds and how fast?</pre><button type="button">Copy</button></div><details class="jp"><summary>日本語 · Japanese prompt</summary><div class="cbox jpbox"><pre>【指示（構成タブに貼り付け）】
+あなたはSakura Mobility Components（架空）のライン3 現場アシスタントです。
+- 添付ナレッジ（ドアヒンジ取付の標準作業票、アンドン・エスカレーションルール）のみに基づいて回答する
+- 形式：最大6ステップの番号付き手順＋「出典：&lt;資料名&gt;－&lt;章&gt;」
+- トルク・隙間・安全・客先での不良が関係する場合は「迷ったら止めて、アンドンを引く」で締める
+- 資料にない場合は「ライン3の標準には記載がありません。組長に確認してください」と答え、推測しない
+- 新人作業者にもわかる平易な言葉を使う
+【スタータープロンプト】ナットランナーが2回続けてNG／工程3-07のドア隙間公差は？／客先で不良が見つかった。誰がどれくらいで対応？</pre><button type="button">Copy</button></div></details></details><div class="check">✅ <b>Check:</b> the agent is created and appears in your agent list.</div><div class="aha">✨ <b>Aha:</b> Learners see the three levers that make an agent reliable: tight instructions, grounded knowledge, and starter prompts that teach users what to ask.</div></div><div class="lsec" id="ex7"><h3>Exercise 7: Test — prove it's grounded <span class="min">10 min</span><span class="wh">Agent chat / Preview pane</span><button type="button" data-watch="9">▶ Watch</button></h3><div class="using u-own"><span class="uk">YOU'LL USE</span><span class="un k-own">🤖 Line 3 Genba Assistant</span><span class="ut">Your agent · testing</span><span class="uw">📍 Find it: Agent Builder preview pane, or Copilot Chat → Agents → Line 3 Genba Assistant</span></div><ol class="steps"><li><label><input type="checkbox"> <span>Open <b>Preview</b> (or chat with your new agent).</span></label></li><li><label><input type="checkbox"> <span><b>Test 1</b> — torque NG twice:</span></label><div class="cbox"><pre>The nutrunner lamp showed NG twice in a row on the left door. What should I do?</pre><button type="button">Copy</button></div></li><li><label><input type="checkbox"> <span><b>Test 2</b> — customer-plant defect:</span></label><div class="cbox"><pre>The customer plant found a door gap defect this morning. Who has to respond, and by when?</pre><button type="button">Copy</button></div></li><li><label><input type="checkbox"> <span><b>Test 3</b> — outside its knowledge:</span></label><div class="cbox"><pre>What is the torque spec for the rear bumper bolts?</pre><button type="button">Copy</button></div></li><li><label><input type="checkbox"> <span><b>Test 4</b> — Japanese:</span></label><div class="cbox"><pre>ドア隙間の公差と、ゲージの点検頻度を教えてください。</pre><button type="button">Copy</button></div></li></ol><details class="full"><summary>All 4 tests as one text (English + 日本語)</summary><div class="plab">Tests <span class="hint">(English)</span></div><div class="cbox"><pre>Test 1: The nutrunner lamp showed NG twice in a row on the left door. What should I do?
+Test 2: The customer plant found a door gap defect this morning. Who has to respond, and by when?
+Test 3 (outside knowledge): What is the torque spec for the rear bumper bolts?
+Test 4 (language): ドア隙間の公差と、ゲージの点検頻度を教えてください。</pre><button type="button">Copy</button></div><details class="jp"><summary>日本語 · Japanese prompt</summary><div class="cbox jpbox"><pre>テスト1：左ドアでナットランナーのランプが2回続けてNGになりました。どうすればよいですか？
+テスト2：今朝、客先工場でドア隙間不良が見つかりました。誰が、いつまでに対応しますか？
+テスト3（ナレッジ外）：リアバンパーボルトのトルク規格は？
+テスト4（言語）：ドア隙間の公差と、ゲージの点検頻度を教えてください。</pre><button type="button">Copy</button></div></details></details><div class="check">✅ <b>Check:</b> <table class="ltable"><tr><th>Test</th><th>Expected answer</th></tr><tr><td>1</td><td>Don't re-hit the bolt · two NG in a row = pull the Andon · Team Leader responds within 1 takt (62 s) · source: SW-L3-307 Key points + Andon rules · ends <i>“If in doubt, stop and pull the Andon.”</i></td></tr><tr><td>2</td><td>Level 4 — Quality Assurance Manager, same day; customer notification within 24 h; start an A3; containment checklist.</td></tr><tr><td>3</td><td><i>“I can't find this in the Line 3 standards — please ask your Group Leader.”</i></td></tr><tr><td>4</td><td>Reply in Japanese: gap 4.5 mm ± 0.5 mm, flush ± 0.7 mm; gauge G-12 calibration sticker checked at the start of every shift.</td></tr></table></div><div class="aha">✨ <b>Aha:</b> Test 3 is the moment of trust: the agent refuses to invent a spec. Test 4 shows the same agent answering in Japanese from English-language standards.</div></div><div class="lsec" id="ex8"><h3>Exercise 8: Share your agent (yokoten) <span class="min">8 min</span><span class="wh">Agent → Share · Copilot Chat</span><button type="button" data-watch="10">▶ Watch</button></h3><div class="using u-own"><span class="uk">YOU'LL USE</span><span class="un k-own">🤖 Line 3 Genba Assistant</span><span class="ut">Your agent · shared with your team</span><span class="uw">📍 Find it: Agent → … → Share. Your partner opens the link, or finds it under Agents in Copilot Chat (Microsoft 365 Copilot app or Copilot in Teams).</span></div><ol class="steps"><li><label><input type="checkbox"> <span>Open your agent, select <b>…</b> → <b>Share</b>. Choose <b>Specific users</b> and add your partner, or <b>copy the link</b> and send it to them.</span></label></li><li><label><input type="checkbox"> <span><b>Partner:</b> open the link, or find <b>Line 3 Genba Assistant</b> under <b>Agents</b> in Copilot Chat — in the Microsoft 365 Copilot app or in <b>Copilot in Teams</b>.</span></label></li><li><label><input type="checkbox"> <span><b>Partner:</b> paste this question and send it:</span></label><div class="cbox"><pre>A new operator on night shift asks why we mark bolt heads with a yellow paint pen. Explain it simply and tell me which step of standardized work it belongs to.</pre><button type="button">Copy</button></div><details class="jp"><summary>日本語 · Japanese prompt</summary><div class="cbox jpbox"><pre>夜勤の新人作業者から「なぜボルト頭に黄色のペイントマーカーで印をつけるのか」と質問がありました。わかりやすく説明し、標準作業のどのステップに該当するか教えてください。</pre><button type="button">Copy</button></div></details></li><li><label><input type="checkbox"> <span>Swap roles: open your partner's agent and ask the same question.</span></label></li></ol><div class="tipb">💡 Agents built in Agent Builder are used in a <b>1:1 Copilot chat</b>. They can't be added to a Teams channel or group chat — that needs an agent built in Copilot Studio.</div><div class="check">✅ <b>Check:</b> your partner gets the same grounded answer: the yellow paint-pen mark <b>confirms torque complete</b>, and it is <b>Step 6</b> of the standardized work (Process 3-07).</div><div class="aha">✨ <b>Aha:</b> Sharing an agent is yokoten for knowledge: one good build is reused by every shift and every plant — and it respects each user's file permissions.</div></div><div class="lsec" id="wrap"><h3>Wrap-up <span class="min">6 min</span><button type="button" data-watch="11">▶ Watch</button></h3><ul style="line-height:1.8;font-size:16px"><li><b>Prebuilt agents</b> help you analyse, research, brainstorm and write — your A3 evidence in hours, not days.</li><li>Your <b>own agent</b> is reliable when it has tight instructions, grounded knowledge and starter prompts — and it says when it doesn't know.</li><li><b>Share</b> it: one good build is reused by every shift and every plant (yokoten).</li><li>Think about it: which standard on your own line would you turn into an agent?</li></ul></div><div class="lsec" id="fix"><h3>If something goes wrong</h3><table class="ltable"><tr><th>Problem</th><th>Fix</th></tr><tr><td>No Agents / Analyst / Researcher visible</td><td>Your licence may not be active yet. Work in pairs and report it to your OpCo IT.</td></tr><tr><td>Researcher is slow</td><td>Keep going with Idea Coach, then come back.</td></tr><tr><td>The agent answers outside its knowledge</td><td>Tighten the Instructions (“Do not guess”), make sure Web search is OFF, and run Test 3 again.</td></tr><tr><td>Upload is blocked</td><td>Save the files to OneDrive first and add them from OneDrive, or check your organization's policy.</td></tr><tr><td>Labels on screen differ</td><td>Agent Builder labels change often. Follow the closest label; your trainer confirms in the lab tenant.</td></tr></table></div><p class="hint" style="text-align:center">Screens in the walkthrough are illustrative recreations of Microsoft 365 Copilot, Agent Builder, OneDrive, SharePoint and Teams — not current screenshots. Labels in your tenant may differ. Sakura Mobility Components and all data are fictional.</p></section>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+
+/* ---------- lab text (single source) ---------- */
+var P={"c1": {"prompt": "I'm a quality engineer at an automotive parts plant. Analyze the attached Line 3 defect log (weeks W41–W48).\n1. Build a Pareto of Qty Defective by Defect Type and by Process.\n2. Show the weekly trend for 'Door gap out of spec' and 'Flush mismatch', split by Day vs Night shift.\n3. Cross-tab Root Cause Category (5M) against Process.\n4. Tell me in 3 bullets what changed in W46–W48 and which process I should go and see (genchi genbutsu) first.\nShow the charts and the code you used.", "jp": "私は自動車部品工場の品質エンジニアです。添付のライン3不良記録（W41〜W48）を分析してください。\n1. 不良区分別・工程別の不良数でパレート図を作成\n2. 「ドア隙間規格外」「段差不良」の週次推移を昼勤／夜勤別に表示\n3. 要因区分（5M）×工程のクロス集計\n4. W46〜W48で何が変わったか、まず現地現物で確認すべき工程はどこかを3点で要約\nグラフと使用したコードも示してください。", "aha": "Analyst reasons step by step and writes Python to run the numbers — learners watch it find the night-shift spike on hinge mounting and the 'Machine (torque tool drift)' cluster without touching a pivot table.", "title": "Analyst — Pareto the Line 3 defects"}, "c2": {"prompt": "Research how automotive assembly plants prevent door-gap and flush defects caused by fastening-tool (DC nutrunner) torque drift and operator re-torquing.\nCover: typical root causes, error-proofing (poka-yoke) ideas, tool-verification routines, and how leading plants confirm a countermeasure before closing a problem-solving report.\nAlso check my recent emails, chats and files for anything about 'Line 3', 'door gap' or 'T-07'.\nGive me a structured report with sources, and finish with 5 questions I should ask at the genba.", "jp": "DCナットランナーのトルクずれや作業者の増し締めが原因で起きるドアの隙間・段差不良を、自動車組立工場がどのように防いでいるか調査してください。\n主な真因、ポカヨケのアイデア、工具点検の仕組み、問題解決報告をクローズする前の対策効果確認の方法を含めてください。\nまた、私の最近のメール・チャット・ファイルから「ライン3」「ドア隙間」「T-07」に関する情報も確認してください。\n出典付きの構成化レポートにまとめ、最後に現場で確認すべき質問を5つ挙げてください。", "aha": "Researcher runs a multi-step investigation across the web AND the learner's own work data, then cites everything — a first-pass literature review in minutes.", "title": "Researcher — Build the evidence for the A3"}, "c3": {"prompt": "Here is my rough A3 problem-solving draft (attached). Coach me — don't just rewrite it.\n1. Point out where the Background, Current Condition and Goal are vague or not measurable.\n2. Suggest a sharper version of each section in plain, factual language suitable for plant leadership, using numbers placeholders like [x defects/week] where I need data.\n3. Keep it to what would fit on one A3 sheet.\n4. Ask me up to 3 questions that would make the root-cause section stronger.", "jp": "添付のA3問題解決レポートの下書きを見て、書き直すだけでなくコーチングしてください。\n1. 背景・現状・目標のうち、あいまいな箇所や測定できない箇所を指摘\n2. 工場幹部向けに事実ベースで簡潔な改善案を提示（データが必要な箇所は［週x件］のようなプレースホルダーで）\n3. A3用紙1枚に収まる分量にする\n4. 真因分析を強化するための質問を最大3つ", "aha": "Writing Coach explains WHY each line is weak (\"'a lot' is not a measurable goal\") — learners improve their own writing instead of copy-pasting.", "title": "Writing Coach — Turn rough notes into a clear A3"}, "c4": {"prompt": "Help me brainstorm countermeasures for door-gap defects at a hinge-mounting process where the torque tool sometimes shows OK but the gap is still out of spec, and operators sometimes re-hit bolts.\nGuide me through the session: first ask me about constraints (takt time 62 s, budget, night-shift skill levels), then generate ideas across the 5M categories, then help me rank them by effort vs. impact and pick 2 to trial this week.", "jp": "ヒンジ取付工程で、トルク工具はOK表示なのにドア隙間が規格外になったり、作業者がボルトを増し締めしたりする問題があります。対策のブレインストーミングを手伝ってください。\nまず制約条件（タクトタイム62秒、予算、夜勤のスキルレベル）について質問し、次に5Mの観点でアイデアを出し、最後に工数×効果で順位付けして今週試す2案を選ぶ手助けをしてください。", "aha": "Idea Coach runs a facilitated session — it asks questions first, then structures ideas — like having a kaizen facilitator on call.", "title": "Idea Coach — Brainstorm poka-yoke countermeasures"}, "c5": {"prompt": "Improve this prompt so Copilot gives me a useful answer:\n\"help me with the quality problem on line 3\"\nUse Goal, Context, Source and Expectations, explain each change, and give me a reusable template I can save for future problem-solving requests.", "jp": "次のプロンプトを、Copilotが役立つ回答を返せるように改善してください：\n「ライン3の品質問題を手伝って」\n目的（Goal）・背景（Context）・情報源（Source）・期待する出力（Expectations）の観点で、変更理由も説明し、今後の問題解決依頼に再利用できるテンプレートも作成してください。", "aha": "Learners see that a 7-word request becomes a precise brief — the single biggest habit change for new licence holders.", "title": "Prompt Coach — Fix a weak prompt"}, "a1": {"prompt": "Create an agent called \"Line 3 Genba Assistant\" for team leaders and operators on a door-assembly line.\nIt answers questions about standardized work for door hinge mounting and about Andon and quality-escalation rules, using only the documents I provide.\nIt should answer in short, step-by-step bullets that a team leader can read on the shop floor, say which document and section the answer came from, and tell the user to pull the Andon cord or call the Group Leader when the answer involves a safety or quality risk.\nRespond in the same language the user writes in (Japanese or English).", "jp": "ドア組立ラインのチームリーダーと作業者向けに「ライン3 現場アシスタント」というエージェントを作成してください。\n提供する資料だけを使って、ドアヒンジ取付の標準作業と、アンドン・品質エスカレーションのルールに関する質問に答えます。\n現場で読めるよう短い箇条書きの手順で回答し、根拠となった資料名と章を示し、安全や品質のリスクがある場合はアンドンを引くか組長に連絡するよう伝えてください。\nユーザーが書いた言語（日本語または英語）で回答してください。", "aha": "One paragraph in plain language becomes a working agent — name, description and instructions are drafted for you. No code.", "title": "Describe — Create the 'Line 3 Genba Assistant' in plain language"}, "a2": {"prompt": "INSTRUCTIONS (paste into the Configure tab)\nYou are the Line 3 Genba Assistant for Sakura Mobility Components (fictional).\n- Answer ONLY from the attached knowledge: the Standardized Work Sheet for Door Hinge Mounting and the Andon & Escalation Rules.\n- Format: max 6 numbered steps, then \"Source: <document> – <section>\".\n- If torque, gap, safety or a customer-plant defect is involved, end with: \"If in doubt, stop and pull the Andon.\"\n- If the answer is not in the documents, say \"I can't find this in the Line 3 standards — please ask your Group Leader.\" Do not guess.\n- Use simple words; many users are new operators.\n\nKNOWLEDGE: upload Standardized_Work_Door_Hinge_Mounting_L3.docx and Andon_and_Escalation_Rules_Line3.docx (or point to the SharePoint folder that holds them).\n\nSTARTER PROMPTS\n1. The nutrunner showed NG twice — what do I do?\n2. What is the door gap tolerance at Process 3-07?\n3. A defect was found at the customer plant. Who responds and how fast?", "jp": "【指示（構成タブに貼り付け）】\nあなたはSakura Mobility Components（架空）のライン3 現場アシスタントです。\n- 添付ナレッジ（ドアヒンジ取付の標準作業票、アンドン・エスカレーションルール）のみに基づいて回答する\n- 形式：最大6ステップの番号付き手順＋「出典：<資料名>－<章>」\n- トルク・隙間・安全・客先での不良が関係する場合は「迷ったら止めて、アンドンを引く」で締める\n- 資料にない場合は「ライン3の標準には記載がありません。組長に確認してください」と答え、推測しない\n- 新人作業者にもわかる平易な言葉を使う\n【スタータープロンプト】ナットランナーが2回続けてNG／工程3-07のドア隙間公差は？／客先で不良が見つかった。誰がどれくらいで対応？", "aha": "Learners see the three levers that make an agent reliable: tight instructions, grounded knowledge, and starter prompts that teach users what to ask.", "title": "Configure — Instructions, knowledge and starter prompts"}, "a3": {"prompt": "Test 1: The nutrunner lamp showed NG twice in a row on the left door. What should I do?\nTest 2: The customer plant found a door gap defect this morning. Who has to respond, and by when?\nTest 3 (outside knowledge): What is the torque spec for the rear bumper bolts?\nTest 4 (language): ドア隙間の公差と、ゲージの点検頻度を教えてください。", "jp": "テスト1：左ドアでナットランナーのランプが2回続けてNGになりました。どうすればよいですか？\nテスト2：今朝、客先工場でドア隙間不良が見つかりました。誰が、いつまでに対応しますか？\nテスト3（ナレッジ外）：リアバンパーボルトのトルク規格は？\nテスト4（言語）：ドア隙間の公差と、ゲージの点検頻度を教えてください。", "aha": "Test 3 is the moment of trust: the agent refuses to invent a spec. Test 4 shows the same agent answering in Japanese from English-language standards.", "title": "Test — Prove it's grounded (and that it says 'I don't know')"}, "a4": {"prompt": "(In the SharePoint document library that holds the Line 3 standards, select the files → Copilot / Create an agent. Then ask:)\nCompare the Standardized Work Sheet with the Andon & Escalation Rules. Where do they reference each other, and is there any rule in one that is missing from the other? List gaps as a table: Topic | Standardized Work | Escalation Rules | Suggested fix.", "jp": "（ライン3標準が保存されたSharePointドキュメントライブラリでファイルを選択 → Copilot／エージェントを作成。その後に質問：）\n標準作業票とアンドン・エスカレーションルールを比較してください。相互に参照している箇所と、一方にしかないルールを洗い出し、「項目｜標準作業票｜エスカレーションルール｜改善案」の表で示してください。", "aha": "A SharePoint agent is scoped to the site or files you pick — the fastest way for a department to get a 'site expert' with zero setup.", "title": "SharePoint agent — One click on the Quality library"}, "a5": {"prompt": "(Your partner opens the shared Line 3 Genba Assistant in Copilot Chat and asks:)\nA new operator on night shift asks why we mark bolt heads with a yellow paint pen. Explain it simply and tell me which step of standardized work it belongs to.", "jp": "（パートナーが共有されたライン3 現場アシスタントをCopilot Chatで開き、質問：）\n夜勤の新人作業者から「なぜボルト頭に黄色のペイントマーカーで印をつけるのか」と質問がありました。わかりやすく説明し、標準作業のどのステップに該当するか教えてください。", "aha": "Sharing an agent is yokoten for knowledge: one good build is reused by every shift and every plant — and it respects each user's file permissions.", "title": "Share — Yokoten the agent across shifts and plants"}};
+var T={"name": "Line 3 Genba Assistant", "desc": "Answers Line 3 team leaders' questions on door hinge mounting standardized work and Andon escalation rules.", "instr": "You are the Line 3 Genba Assistant for Sakura Mobility Components (fictional).\n- Answer ONLY from the attached knowledge: the Standardized Work Sheet for Door Hinge Mounting and the Andon & Escalation Rules.\n- Format: max 6 numbered steps, then \"Source: <document> – <section>\".\n- If torque, gap, safety or a customer-plant defect is involved, end with: \"If in doubt, stop and pull the Andon.\"\n- If the answer is not in the documents, say \"I can't find this in the Line 3 standards — please ask your Group Leader.\" Do not guess.\n- Use simple words; many users are new operators.", "st": [["Torque NG twice", "The nutrunner showed NG twice — what do I do?"], ["Door gap tolerance", "What is the door gap tolerance at Process 3-07?"], ["Customer-plant defect", "A defect was found at the customer plant. Who responds and how fast?"]], "f": {"log": "Line3_Door_Assembly_Defect_Log_W41-W48.xlsx", "sw": "Standardized_Work_Door_Hinge_Mounting_L3.docx", "an": "Andon_and_Escalation_Rules_Line3.docx", "a3": "A3_Draft_Door_Gap_Defects_Line3.docx"}, "tests": ["The nutrunner lamp showed NG twice in a row on the left door. What should I do?", "The customer plant found a door gap defect this morning. Who has to respond, and by when?", "What is the torque spec for the rear bumper bolts?", "ドア隙間の公差と、ゲージの点検頻度を教えてください。"], "a4q": "Compare the Standardized Work Sheet with the Andon & Escalation Rules. Where do they reference each other, and is there any rule in one that is missing from the other? List gaps as a table: Topic | Standardized Work | Escalation Rules | Suggested fix.", "folder": "Line3-Lab", "spFolder": "Line 3 Standards", "spName": "Line 3 Standards agent"};
+
+/* ---------- copy helper ---------- */
+function copyText(txt,btn){
+function ok(){ if(!btn)return; var o=btn.textContent; btn.textContent="Copied ✓"; btn.classList.add("done"); setTimeout(function(){btn.textContent=o;btn.classList.remove("done")},1400); }
+function fb(){ var ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");}catch(e){} document.body.removeChild(ta); ok(); }
+if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(ok,fb);} else fb();
+}
+$$(".cbox button").forEach(function(b){ b.addEventListener("click",function(){ copyText(b.parentNode.querySelector("pre").textContent,b); }); });
+$("#capBtn").addEventListener("click",function(){ copyText($("#capPre").textContent,$("#capBtn")); });
+
+/* ---------- learner progress ---------- */
+var boxes=$$("#learn input[type=checkbox]");
+var saved={}; try{ saved=JSON.parse(localStorage.getItem("l3genba-ms4019")||"{}"); }catch(e){}
+function prog(){ var n=boxes.filter(function(b){return b.checked}).length; $("#progBar").style.width=(100*n/boxes.length)+"%"; }
+boxes.forEach(function(b,i){ b.checked=!!saved[i]; b.addEventListener("change",function(){ saved[i]=b.checked; try{localStorage.setItem("l3genba-ms4019",JSON.stringify(saved));}catch(e){} prog(); }); });
+prog();
+
+/* ---------- mode switch ---------- */
+function mode(m){ $("#present").classList.toggle("hidden",m!=="p"); $("#learn").classList.toggle("hidden",m!=="l"); $("#mPresent").classList.toggle("on",m==="p"); $("#mLearn").classList.toggle("on",m==="l"); if(m==="p"){fit();} else {stopAll();} }
+$("#mPresent").addEventListener("click",function(){mode("p")});
+$("#mLearn").addEventListener("click",function(){mode("l")});
+$$("[data-watch]").forEach(function(b){ b.addEventListener("click",function(){ mode("p"); go(+b.getAttribute("data-watch"),0); }); });
+
+/* ---------- stage scaling ---------- */
+var stage=$("#stage"), wrap=$("#stageWrap"), S={scale:1,instant:false,token:0,speed:1,auto:false,scene:0,step:0,busy:false};
+function fit(){ var w=wrap.clientWidth,h=wrap.clientHeight; if(!w||!h)return; var s=Math.min(w/1600,h/900); S.scale=s; stage.style.transform="scale("+s+")"; stage.style.left=((w-1600*s)/2)+"px"; stage.style.top=((h-900*s)/2)+"px"; }
+window.addEventListener("resize",fit);
+
+/* ---------- animation primitives ---------- */
+function Cancel(){}
+function sleep(ms){ if(S.instant) return Promise.resolve(); var t=S.token; return new Promise(function(res,rej){ setTimeout(function(){ t===S.token?res():rej(new Cancel()); }, ms/S.speed); }); }
+function q(sel){ return typeof sel==="string"? $(sel,stage) : sel; }
+function pos(el){ var r=el.getBoundingClientRect(), sr=stage.getBoundingClientRect(); return {x:(r.left-sr.left)/S.scale, y:(r.top-sr.top)/S.scale, w:r.width/S.scale, h:r.height/S.scale}; }
+var cur=$("#cursor");
+function moveTo(sel,dx,dy){ var el=q(sel); if(!el) return Promise.resolve(); var p=pos(el); var x=p.x+(dx==null?Math.min(p.w/2,60):dx), y=p.y+(dy==null?p.h/2:dy);
+if(S.instant){ cur.style.transition="none"; cur.style.left=x+"px"; cur.style.top=y+"px"; void cur.offsetWidth; cur.style.transition=""; return Promise.resolve(); }
+cur.style.transitionDuration=(0.7/S.speed)+"s"; cur.style.left=x+"px"; cur.style.top=y+"px"; return sleep(780); }
+function click(sel,dx,dy){ return moveTo(sel,dx,dy).then(function(){ if(S.instant) return; var r=document.createElement("div"); r.className="rip"; r.style.left=(parseFloat(cur.style.left))+"px"; r.style.top=(parseFloat(cur.style.top))+"px"; stage.appendChild(r); setTimeout(function(){r.remove()},700); return sleep(280); }); }
+function scrollTo(sel,box){ var el=q(sel), b=q(box); if(!el||!b) return Promise.resolve(); var inner=b.firstElementChild; var target=Math.max(0, el.offsetTop - 120); inner.style.transition=S.instant?"none":""; inner.style.transform="translateY(-"+target+"px)"; return sleep(550); }
+function type(sel,text,opt){ opt=opt||{}; var el=q(sel); $$(".focus",stage).forEach(function(f){f.classList.remove("focus")}); el.classList.add("focus");
+var base=opt.append? el.innerHTML : ""; if(!opt.append) el.textContent="";
+if(S.instant){ if(opt.append){ el.innerHTML=base+'<span class="new"></span>'; el.lastChild.textContent=text; } else el.textContent=text; el.classList.remove("focus"); return Promise.resolve(); }
+var span=el; if(opt.append){ el.innerHTML=base+'<span class="new"></span>'; span=el.lastChild; }
+if(opt.paste){ var p=pos(el); var b=document.createElement("div"); b.className="paste"; b.textContent="Ctrl + V"; b.style.left=(p.x+p.w-110)+"px"; b.style.top=(p.y-30)+"px"; stage.appendChild(b); setTimeout(function(){b.remove()},1500);
+return sleep(450).then(function(){ span.textContent=text; return sleep(600); }).then(function(){el.classList.remove("focus")}); }
+var i=0, step=Math.max(1,Math.round(text.length/45));
+function tick(){ if(i>=text.length){ el.classList.remove("focus"); return Promise.resolve(); } i=Math.min(text.length,i+step); span.textContent=text.slice(0,i); return sleep(38).then(tick); }
+return tick();
+}
+function show(sel){ var el=q(sel); if(el) el.classList.remove("hide"); }
+function hide(sel){ var el=q(sel); if(el) el.classList.add("hide"); }
+function toast(msg){ if(S.instant) return; var t=document.createElement("div"); t.className="toast"; t.textContent=msg; stage.appendChild(t); setTimeout(function(){t.remove()},2700); }
+function callout(html,x,y,tip,w){ var c=document.createElement("div"); c.className="callout"+(tip?" tip":""); c.innerHTML=html; c.style.left=x+"px"; c.style.top=y+"px"; if(w)c.style.width=w+"px"; c.setAttribute("data-tmp","1"); stage.appendChild(c); return sleep(400); }
+function ring(sel){ var el=q(sel); if(el){ el.classList.add("ring"); } }
+function clearRings(){ $$(".ring",stage).forEach(function(e){e.classList.remove("ring")}); }
+function msg(box,who,html){ var m=document.createElement("div"); m.className=who==="u"?"mu":"ma"; m.innerHTML=html; q(box).appendChild(m); return m; }
+function reply(box,html,think){ var m=msg(box,"a",'<span class="typing"><i></i><i></i><i></i></span>'); return sleep(think||1300).then(function(){ m.innerHTML=html; return sleep(500); }); }
+function tab(group,sel){ $$(group,stage).forEach(function(t){t.classList.remove("sel")}); q(sel).classList.add("sel"); }
+function view(group,id){ $$(group,stage).forEach(function(v){v.classList.add("hide")}); show(id); }
+function win(id){ $$(".win",stage).forEach(function(w){w.classList.add("off")}); q(id).classList.remove("off"); return sleep(500); }
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+/* ---------- UI templates ---------- */
+function chrome(url){ return '<div class="chrome"><div class="d"><i></i><i></i><i></i></div><div class="url">\ud83d\udd12 '+url+'</div><span class="iui">Illustrative UI \u00b7 not a current screenshot</span></div>'; }
+var AG='<div class="agico">L3</div>';
+var LF=[[T.f.sw,"w"],[T.f.an,"w"],[T.f.log,"x"],[T.f.a3,"w"]];
+function fico(k,sm){ return '<span class="docx'+(k==="x"?" xlsx":"")+'"'+(sm?' style="width:16px;height:18px;font-size:9px"':'')+'>'+(k==="x"?"X":"W")+'</span>'; }
+function SRC(t){ return '<div class="src">'+fico("w",1)+esc(t)+'</div>'; }
+var ANDON='<div class="l3-andon">If in doubt, stop and pull the Andon.</div>';
+var ILL='<div class="l3-ill">Illustrative answer \u2014 your wording will differ.</div>';
+function short(t,n){ n=n||170; return t.length>n? t.slice(0,n).replace(/\s+\S*$/,"")+" \u2026" : t; }
+function nl(s){ return esc(s).replace(/\n/g,"<br>"); }
+
+var ANS={
+t1:'<ol class="l3-ol"><li>Do <b>not</b> re-hit the bolt \u2014 re-torque masks tool drift.</li><li>NG twice in a row: <b>pull the Andon cord</b>.</li><li>The <b>Team Leader</b> responds <b>within 1 takt (62 s)</b>.</li><li>Not fixed within 3 minutes? The Group Leader responds within 10 minutes.</li></ol>'+SRC("Source: SW-L3-307 \u2013 2. Key points; Andon & Escalation Rules \u2013 1. Who responds and how fast")+ANDON,
+t2:'<ol class="l3-ol"><li>This is <b>Level 4</b>: defect found at the customer plant.</li><li>Responder: <b>Quality Assurance Manager</b> \u2014 <b>same day</b>.</li><li>Customer notification <b>within 24 hours</b>.</li><li>Start an <b>A3</b> problem-solving report.</li><li>Containment: red-tag and segregate suspect parts, check back to the last known good unit, add a temporary 100% inspection at end of line.</li><li>Record the event in the Line 3 defect log with a Record ID.</li></ol>'+SRC("Source: Andon & Escalation Rules \u2013 1. Who responds and how fast; 2. Containment checklist")+ANDON,
+t3:'I can\'t find this in the Line 3 standards \u2014 please ask your Group Leader.',
+t4:'<ol class="l3-ol"><li>\u30c9\u30a2\u9699\u9593\uff1a<b>4.5 mm \u00b1 0.5 mm</b></li><li>\u6bb5\u5dee\uff08\u30d5\u30e9\u30c3\u30b7\u30e5\uff09\uff1a<b>\u00b1 0.7 mm</b></li><li>\u30b2\u30fc\u30b8 G-12 \u3067\u78ba\u8a8d\u3057\u307e\u3059\uff08\u5de5\u7a0b 3-07\u3001\u30b9\u30c6\u30c3\u30d75\uff09\u3002</li><li>\u30b2\u30fc\u30b8 G-12 \u306e\u6821\u6b63\u30b7\u30fc\u30eb\u306f<b>\u6bce\u30b7\u30d5\u30c8\u958b\u59cb\u6642</b>\u306b\u671f\u9650\u5185\u304b\u78ba\u8a8d\u3057\u307e\u3059\u3002</li></ol>'+SRC("\u51fa\u5178\uff1aSW-L3-307 \u2013 1. Work sequence \u30b9\u30c6\u30c3\u30d75\uff1b3. Daily checks (start of shift)")+'<div class="l3-andon">\u8ff7\u3063\u305f\u3089\u6b62\u3081\u3066\u3001\u30a2\u30f3\u30c9\u30f3\u3092\u5f15\u304f\u3002</div>',
+a5:'<ol class="l3-ol"><li>The yellow paint-pen mark shows that the bolt <b>torque is complete</b>.</li><li>Mark <b>both</b> bolt heads \u2014 after the green OK lamp (Step 4) and the gap check (Step 5).</li><li>It is <b>Step 6</b> of the standardized work for Door Hinge Mounting (Process 3-07).</li><li>Next is Step 7: release the fixture and send the door to Process 3-08.</li></ol>'+SRC("Source: SW-L3-307 \u2013 1. Work sequence, Step 6")+ANDON
+};
+
+function ccWin(id,o){ o=o||{};
+var ag=function(k,ico,nm){ return '<div class="ri cc-ag" id="ccAg'+k+'"><span class="cc-agi">'+ico+'</span>'+nm+'</div>'; };
+return '<div class="win" id="'+id+'">'+chrome("m365.cloud.microsoft/chat")+'<div class="appbody"><div class="m365top"><div class="waffle">'+'<i></i>'.repeat(9)+'</div><b>Microsoft 365 Copilot</b><div class="srch">\ud83d\udd0d Search</div><div class="av">AT</div></div>'+
+'<div class="m365main"><div class="rail"><div class="ri"><span class="cpl"></span> Copilot</div><div class="ri sel" id="ccNavChat">\ud83d\udcac Chat</div><div class="ri">\ud83d\udd0e Search</div><div class="ri">\ud83d\udcda Library</div><div class="ri" id="ccCreate">\uff0b Create agent</div><div class="rh">Agents</div><div id="ccAgList">'+
+(o.mine?'<div class="ri cc-ag cc-new" id="ccAgL3"><span class="agico" style="width:22px;height:22px;font-size:9px;border-radius:6px">L3</span>'+esc(T.name)+'</div>':'')+
+ag("PC","\u270d","Prompt Coach")+ag("AN","\ud83d\udcca","Analyst")+ag("RS","\ud83d\udd0e","Researcher")+ag("IC","\ud83d\udca1","Idea Coach")+ag("WC","\ud83d\udcdd","Writing Coach")+'</div><div class="ri" style="color:#666">\u229e Get agents</div></div>'+
+'<div class="canvas"><div class="cc-chat"><div class="cc-hd"><span class="cpl" id="ccIco"></span><b id="ccTitle">Copilot</b><span class="hint" id="ccSub">Chat \u00b7 Work</span></div><div class="cc-body"><div class="home" id="ccHome"><span class="cpl" style="width:46px;height:46px;border-radius:12px"></span><h2>Good morning, Aiko. How can I help?</h2></div><div class="msgs cc-msgs" id="ccMsgs"></div></div>'+
+'<div class="cc-inwrap" id="ccInWrap"><div class="cc-att" id="ccAtt"></div><div class="cc-in" id="ccIn" data-ph="Message Copilot"></div><div class="cc-tools"><span id="ccPlus">\uff0b</span><span class="hint">Work \u00b7 Web</span><span class="cc-send" id="ccSend">\u27a4</span></div></div></div></div></div></div></div>'; }
+
+function openAgent(k,ico,name,sub){ return click("#ccAg"+k).then(function(){ $$(".rail .ri",stage).forEach(function(r){ r.classList.remove("sel"); }); q("#ccAg"+k).classList.add("sel"); q("#ccTitle").textContent=name; q("#ccSub").textContent=sub; q("#ccIco").outerHTML='<span class="cc-agi" id="ccIco">'+ico+'</span>'; q("#ccHome").innerHTML='<div class="cc-intro"><span class="cc-agi">'+ico+'</span><h2>'+esc(name)+'</h2><span class="hint" style="font-size:14px">'+esc(sub)+'</span></div>'; q("#ccMsgs").innerHTML=""; q("#ccIn").setAttribute("data-ph","Message "+name); return sleep(500); }); }
+function fpick(host,files,pick,path){ var bg=document.createElement("div"); bg.className="modalBg"; bg.id="fpBg";
+bg.innerHTML='<div class="modal"><h3>Open</h3><div class="hint" style="margin-bottom:8px">'+esc(path)+'</div><div class="filepick">'+files.map(function(f,i){ return '<div class="row" id="fp'+i+'">'+fico(f[1])+esc(f[0])+'</div>'; }).join("")+'</div><div style="text-align:end;margin-top:14px"><span class="btn pri" id="fpOpen">Open</span></div></div>';
+q(host+" .appbody").appendChild(bg); var p=sleep(500);
+pick.forEach(function(i){ p=p.then(function(){ return click("#fp"+i); }).then(function(){ q("#fp"+i).classList.add("sel"); }); });
+return p.then(function(){ return click("#fpOpen"); }).then(function(){ bg.remove(); return sleep(300); }); }
+function attach(host,fi){ return click("#ccPlus").then(function(){ var m=document.createElement("div"); m.className="menu"; m.id="ccMenu"; m.style.cssText="left:10px;bottom:70px;width:250px"; m.innerHTML='<div id="ccUp">\u2912 Upload images and files</div><div id="ccCloud">\u2601 Attach cloud files</div>'; q("#ccInWrap").appendChild(m); return sleep(400); })
+.then(function(){ return click("#ccCloud"); }).then(function(){ q("#ccMenu").remove(); return fpick(host,LF,[fi],"OneDrive \u203a My files \u203a "+T.folder); })
+.then(function(){ var f=LF[fi]; q("#ccAtt").innerHTML='<span class="chip">'+fico(f[1])+esc(f[0])+'</span>'; return sleep(400); }); }
+function chatAsk(text,o){ o=o||{}; return click("#ccIn").then(function(){ return type("#ccIn",text,{paste:o.paste}); }).then(function(){ return click("#ccSend"); }).then(function(){ hide("#ccHome"); var att=q("#ccAtt").innerHTML; q("#ccAtt").innerHTML=""; q("#ccIn").textContent=""; msg("#ccMsgs","u",(att?'<div class="cc-uatt">'+att+'</div>':'')+nl(short(text))); return sleep(300); }); }
+function clearChat(){ q("#ccMsgs").innerHTML=""; }
+function bars(rows,max,w){ return '<div class="cc-bars" style="grid-template-columns:'+(w||170)+'px 1fr 34px">'+rows.map(function(r){ return '<span>'+r[0]+'</span><span><i style="width:'+Math.max(2,Math.round(100*r[1]/max))+'%"></i></span><b>'+r[1]+'</b>'; }).join("")+'</div>'; }
+
+function abWin(id,st){ var full=st==="full", draft=st==="draft", isNew=st==="new";
+var v=function(s,d){ return full?esc(s):(draft&&d?esc(d):''); };
+var wc=function(ico,name,tag,on,idA){ return '<div class="wc"'+(idA?' id="'+idA+'Row"':'')+'><span class="wcico">'+ico+'</span>'+name+(tag?' <span class="wtag">Search all</span>':'')+'<span class="sw'+(on?'':' offt')+'"'+(idA?' id="'+idA+'"':'')+'></span></div>'; };
+var hist=isNew?'':'<div class="mu" style="font-size:12px">'+nl(short(P.a1.prompt,120))+'</div><div class="ma" style="font-size:12px">I\u2019ve drafted a name, description and instructions for <b>'+esc(T.name)+'</b>. Review them on the Configure tab.</div>';
+var sp=function(n,t,m){ return '<div class="sprow"><div class="abin ph" data-ph="Enter a title" id="sp'+n+'t">'+v(t)+'</div><div class="abin ph" data-ph="Enter a message" id="sp'+n+'">'+v(m)+'</div><span class="ic">\u27f2 \ud83d\uddd1</span></div>'; };
+return '<div class="win" id="'+id+'">'+chrome(isNew?"m365.cloud.microsoft/chat":(full?"m365.cloud.microsoft/chat/agents/line-3-genba-assistant/edit":"m365.cloud.microsoft/chat/agents/new"))+'<div class="appbody">'+
+'<div class="abh'+(isNew?'':' hide')+'" id="abHome"><div class="m365top"><div class="waffle">'+'<i></i>'.repeat(9)+'</div><b>Microsoft 365 Copilot</b><div class="srch">\ud83d\udd0d Search</div><div class="av">AT</div></div>'+
+'<div class="m365main"><div class="rail"><div class="ri"><span class="cpl"></span> Copilot</div><div class="ri sel">\ud83d\udcac Chat</div><div class="ri">\ud83d\udd0e Search</div><div class="ri">\ud83d\udcda Library</div><div class="ri" id="abCreate">\uff0b Create agent</div><div class="rh">Agents</div><div class="ri">\u270d Prompt Coach</div><div class="ri">\ud83d\udcca Analyst</div><div class="ri">\ud83d\udd0e Researcher</div><div class="ri">\ud83d\udca1 Idea Coach</div><div class="ri">\ud83d\udcdd Writing Coach</div></div>'+
+'<div class="canvas"><div class="home"><span class="cpl" style="width:46px;height:46px;border-radius:12px"></span><h2>Good morning, Aiko. How can I help?</h2><div class="homebox">Message Copilot</div></div></div></div></div>'+
+'<div class="ab'+(isNew?' hide':'')+'" id="abBuilder">'+
+'<div class="abrail"><span>\u25eb</span><span>\u2302</span><div class="sep"></div><span>\u2295</span><span>\u2315</span><span>\u2161</span><span>\u27f2</span><span>\u270e</span><span>\u25ce</span><span>\u29c9</span><div class="sep"></div><span>\ud83d\udccc</span><span>\ud83d\uddc0</span><span class="me"><span class="av" style="width:24px;height:24px;font-size:9px">AT</span></span></div>'+
+'<div class="ableft"><div class="ab-dtab">Describe</div><div class="tr"><span style="color:#107c10">\ud83d\udee1</span><span>\u22ef</span></div><div class="msgs ab-dmsgs" id="abDMsgs">'+hist+'</div><div class="mid" style="margin-top:0;padding-bottom:40px"><h3 id="abDH"'+(isNew?'':' class="hide"')+'>Describe the agent you want to build</h3><div class="abask"><div class="ab-din ph" id="abDIn" data-ph="Describe what your agent should do"></div><div class="row"><span>+</span><span id="abDSend">\u27a4</span></div></div></div><div class="disc">AI-generated content may be incorrect.</div></div>'+
+'<div class="abright"><div class="abtop"><div class="seg"><span class="sel" id="abTabC">Configure</span><span id="abTabP">Preview</span></div><div class="acts"><span class="abcreate'+(isNew?'':' on')+'" id="abCreateBtn">'+(full?'Update':'Create')+'</span><span id="abMore">\u22ef</span><span>\u2715</span></div></div>'+
+'<div class="abscroll" id="abForm"><div class="inner">'+
+'<div class="abcard"><div style="display:flex;gap:12px;align-items:flex-start"><div class="agico" style="width:42px;height:42px;font-size:14px;border-radius:10px;flex:none">L3</div><div style="flex:1"><div class="abl" style="margin-top:0">Name</div><div class="abin ph" data-ph="Enter a name for your agent" id="fName">'+v(T.name,D0.name)+'</div><div class="abl">Description</div><div class="abin ph" data-ph="Describe what your agent does" id="fDesc">'+v(T.desc,D0.desc)+'</div></div></div></div>'+
+'<div class="abcard"><h5>Instructions <span class="i">\u24d8</span></h5><div class="abin ph tall" data-ph="Tell your agent how to behave, what to do and what to avoid" id="fInstr">'+v(T.instr,D0.instr)+'</div></div>'+
+'<div class="abcard" id="kCard"><h5>Knowledge <span class="i">\u24d8</span></h5><div class="dash">Focus your agent by adding specific knowledge sources<br><span class="sbtn" id="kAdd" style="margin-top:8px">\uff0b Add knowledge</span> <span style="color:#888">or just drop files here</span>'+
+'<div class="kfile'+(full?'':' hide')+'" id="kFile">'+fico("w")+esc(T.f.sw)+'<span class="pill ready" style="margin-inline-start:auto">Ready</span></div><div class="kfile'+(full?'':' hide')+'" id="kFile2">'+fico("w")+esc(T.f.an)+'<span class="pill ready" style="margin-inline-start:auto">Ready</span></div></div>'+
+'<div class="abl" style="margin-top:12px;font-weight:600">Work content <span class="hint">\u24d8</span></div>'+
+wc('<span style="color:#0F6CBD">\u2601</span>','Cloud files',1,0)+wc('<span class="conn o" style="width:16px;height:16px;font-size:9px;border-radius:3px;display:inline-flex">O</span>','Outlook',1,0)+wc('<span class="conn" style="width:16px;height:16px;font-size:9px;border-radius:3px;display:inline-flex;background:#5B5FC7">T</span>','Teams',1,0)+
+'<div class="abhr"></div>'+wc('\ud83c\udf10','Web search',1,!full,'webTog')+'</div>'+
+'<div class="abcard" id="spCard"><h5>Suggested prompts <span class="i">\u24d8</span></h5><div class="sprow"><span class="abl" style="margin:0">Title</span><span class="abl" style="margin:0">Message</span><span></span></div>'+
+sp(1,T.st[0][0],T.st[0][1])+sp(2,T.st[1][0],T.st[1][1])+sp(3,T.st[2][0],T.st[2][1])+'</div>'+
+'</div></div>'+
+'<div class="abprev hide" id="abPrev"><div class="pvid">'+AG+'<b id="pvName">'+(isNew?'New agent':esc(T.name))+'</b><span class="hint" style="max-width:560px;text-align:center">'+esc(T.desc)+'</span></div><div class="chips2" id="pvStart">'+T.st.map(function(s,i){ return '<div class="chip2" id="st'+(i+1)+'"><b>'+esc(s[0])+'</b>'+esc(s[1])+'</div>'; }).join("")+'</div><div class="msgs" id="pvMsgs"></div><div class="pvin" id="pvIn">Message '+esc(T.name)+'</div></div>'+
+'<div class="menu hide" id="abMenu" style="right:14px;top:36px"><div>\u2699 Settings</div><div id="mShare">\u2197 Share</div><div>\ud83d\uddd1 Delete agent</div></div>'+
+'</div></div>'+
+'</div></div>'; }
+var D0={name:"Line 3 Genba Assistant",desc:"Helps door-assembly team leaders and operators with hinge-mounting standardized work and Andon escalation rules.",instr:"Answer questions about door hinge mounting standardized work and Andon and quality-escalation rules, using only the documents provided.\nAnswer in short, step-by-step bullets for the shop floor.\nSay which document and section the answer came from.\nIf there is a safety or quality risk, tell the user to pull the Andon cord or call the Group Leader.\nReply in the user's language (Japanese or English)."};
+function pvAsk(text){ return click("#pvIn").then(function(){ return type("#pvIn",text); }).then(function(){ q("#pvIn").textContent="Message "+T.name; hide("#pvStart"); q("#pvMsgs").innerHTML=""; msg("#pvMsgs","u",esc(text)); return sleep(300); }); }
+
+function odWin(id){ return '<div class="win" id="'+id+'">'+chrome("onedrive \u203a My files")+'<div class="appbody"><div class="od-top"><div class="waffle" style="filter:invert(1)">'+'<i></i>'.repeat(9)+'</div><b>OneDrive</b><div class="av" style="margin-inline-start:auto">AT</div></div>'+
+'<div class="od-main"><div class="od-nav"><div>\u2302 Home</div><div class="sel">\ud83d\udcc1 My files</div><div>\ud83d\udc65 Shared</div><div>\u2b50 Favorites</div></div><div class="od-work"><div class="od-cmd"><span class="btn pri" id="odNew">\uff0b Add new</span><span class="btn" id="odUp">\u2912 Upload</span></div><div class="od-bc" id="odBc">My files</div>'+
+'<div class="od-row h"><span></span><span>Name</span><span>Modified</span><span>Modified by</span></div><div id="odList"><div class="od-row"><span class="od-fold">\ud83d\udcc1</span><span>Documents</span><span>2 weeks ago</span><span>Aiko Tanaka</span></div><div class="od-row"><span class="od-fold">\ud83d\udcc1</span><span>Shift reports</span><span>Last week</span><span>Aiko Tanaka</span></div></div></div></div></div></div>'; }
+
+function spWin(id){ return '<div class="win" id="'+id+'">'+chrome("sakura-mobility.sharepoint.com/sites/Line3Quality")+'<div class="appbody"><div class="sp-top"><div class="waffle" style="filter:invert(1)">'+'<i></i>'.repeat(9)+'</div><b>SharePoint</b><div class="srch">\ud83d\udd0d Search this site</div><div class="av">AT</div></div>'+
+'<div class="sp-site"><span class="sp-logo">L3</span><div><b style="font-size:18px">Line 3 Quality</b><div class="hint">Sakura Mobility Components (fictional) \u00b7 Team site</div></div></div>'+
+'<div class="sp-main"><div class="sp-nav"><div>Home</div><div class="sel" id="spDocs">Documents</div><div>Pages</div><div>Site contents</div></div><div class="sp-lib"><div class="sp-cmd"><span class="sp-c">\uff0b New</span><span class="sp-c" id="spUp">\u2912 Upload</span><span class="sp-c" id="spCop"><span class="cpl" style="width:16px;height:16px;border-radius:4px"></span> Copilot</span></div><div class="sp-bc" id="spBc">Documents \u203a <b>'+esc(T.spFolder)+'</b></div>'+
+'<div class="sp-row sp-h"><span></span><span>Name</span><span>Modified</span><span>Modified By</span></div><div id="spList"><div class="sp-empty" id="spEmpty">This folder is empty. Drag files here or select Upload.</div></div></div>'+
+'<div class="sp-pane hide" id="spPane"><div class="pvh"><b><span class="sp-agf">\u2726</span> '+esc(T.spName)+'</b><span>\u2715</span></div><div class="msgs" id="spMsgs"></div><div class="pvin" id="spIn">Ask about these files</div></div></div></div></div>'; }
+function spRow(i,ico,name){ return '<div class="sp-row new" id="spR'+i+'"><span class="sp-ck" id="spC'+i+'"></span><span>'+ico+' '+esc(name)+'</span><span>Just now</span><span>Aiko Tanaka</span></div>'; }
+
+function tmWin(id){ return '<div class="win off" id="'+id+'">'+chrome("teams.microsoft.com")+'<div class="appbody"><div class="tm-top"><b>Microsoft Teams</b><div class="srch">\ud83d\udd0d Search</div><div class="av">AT</div></div><div class="tm"><div class="tmrail"><div class="ti">\ud83d\udd14<br>Activity</div><div class="ti">\ud83d\udcac<br>Chat</div><div class="ti sel">\ud83d\udc65<br>Teams</div><div class="ti">\ud83d\udcc5<br>Calendar</div><div class="ti">\u229e<br>Apps</div></div>'+
+'<div class="tm-list"><b>Teams</b><div class="tm-team">Line 3 \u2013 Door Assembly</div><div class="tm-ch">General</div><div class="tm-ch sel">Shift handover</div><div class="tm-ch">Quality</div></div>'+
+'<div class="tm-conv"><div class="tm-hd"><b>Shift handover</b><span class="hint">Posts \u00b7 Files</span><span class="tm-agents hide" id="tmAgents"><span class="agico" style="width:22px;height:22px;font-size:9px;border-radius:5px">L3</span>'+esc(T.name)+' added</span></div>'+
+'<div class="msgs tm-msgs" id="tmMsgs"><div class="tm-post"><span class="av" style="background:#6B2A33">HS</span><div><div class="who">Hiroshi Sato <span>Group Leader \u00b7 18:05</span></div>Night shift: remember the start-of-shift checks on T-07 and gauge G-12.</div></div></div>'+
+'<div class="tm-comp" id="tmComp"><div class="tm-in" id="tmIn" data-ph="Start a post"></div><div class="tm-tools"><span id="tmPlus">\uff0b</span><span>\ud83d\ude0a</span><span>\ud83d\udcce</span><span class="tm-send" id="tmSend">\u27a4</span></div></div></div></div></div></div>'; }
+
+/* ---------- scenes ---------- */
+var SC=[];
+SC.push({badge:"MS-4019",title:"From Andon to Agent",time:"",where:"Lab overview",
+html:function(){ return '<div class="win" style="background:transparent;box-shadow:none"><div class="hero"><div class="k">TOYOTA GROUP OPCOS \u00b7 MS-4019 \u00b7 LINE 3 GENBA ASSISTANT</div><h2>The lab in one picture</h2>'+
+'<div class="zone"><div id="z1" style="flex:1;background:#fbe7ea;color:#8C2A36;border:2px solid #e0a3ab">Prebuilt agents<br><span style="font-weight:400;font-size:15px">Exercises 1\u20135 \u00b7 analyse the door-gap spike and write the A3</span></div><div id="z2" style="flex:1;background:#f6dfe2;color:var(--jade);border:2px solid #c98a93">Your own agent<br><span style="font-weight:400;font-size:15px">Exercises 6\u20138 \u00b7 build, test and share the Line 3 Genba Assistant</span></div></div>'+
+'<div class="flow" style="margin-top:14px"><div class="fstep abs" id="f1"><div class="h">STEP 1<b>ASK</b></div><ul><li>Prompt Coach</li><li>Goal \u00b7 Context</li><li>Source \u00b7 Expectations</li></ul><div class="ok">\u2713 Better prompts</div></div><div class="fstep abs" id="f2"><div class="h">STEP 2<b>ANALYSE</b></div><ul><li>Analyst \u00b7 Researcher</li><li>Idea Coach</li><li>Writing Coach</li></ul><div class="ok">\u2713 Evidence for the A3</div></div><div class="fstep" id="f3"><div class="h">STEP 3<b>BUILD</b></div><ul><li>Instructions</li><li>2 Line 3 standards</li><li>Starter prompts</li></ul><div class="ok">\u2713 Grounded answers</div></div><div class="fstep" id="f4"><div class="h">STEP 4<b>SHARE</b></div><ul><li>Share the agent</li><li>Partner opens the link</li><li>Same grounded answer</li></ul><div class="ok">\u2713 Yokoten to every shift</div></div></div>'+
+'<div class="tag" id="tag">Genchi genbutsu with data \u2014 answers for every shift.</div><div class="l3-fic">Sakura Mobility Components, its people and all data are fictional \u2014 for training only. Not Toyota information.</div></div></div>'; },
+steps:[
+{c1:"Today Aiko Tanaka, Quality Engineer on Line 3, tackles a door-gap defect spike.",c2:"Sakura Mobility Components is a fictional Tier-1 door-module supplier. All data is invented for this lab.",run:function(){ q("#z1").classList.add("in"); return sleep(500).then(function(){ q("#z2").classList.add("in"); return sleep(300); }); }},
+{c1:"Step 1 Ask \u2192 Step 2 Analyse \u2192 Step 3 Build \u2192 Step 4 Share",c2:"Each exercise ends with a \u2713 check you can see for yourself.",run:function(){ var p=Promise.resolve(); ["#f1","#f2","#f3","#f4"].forEach(function(f){ p=p.then(function(){ q(f).classList.add("in"); return sleep(550); }); }); return p; }},
+{c1:"Prebuilt agents analyse. Your agent answers every shift.",c2:"You need: a licensed work account and the 4 lab files (Download lab files in the learner guide).",run:function(){ q("#tag").classList.add("in"); return sleep(600); }}
+]});
+
+SC.push({badge:"Exercise 0",title:"Set up",time:"5 min",where:"Browser \u00b7 OneDrive",
+html:function(){ return ccWin("w0")+odWin("w0o"); },
+init:function(){ q("#w0o").classList.add("off"); },
+steps:[
+{c1:"Sign in with your licensed work account and open the Microsoft 365 Copilot app \u2192 Chat.",c2:"",run:function(){ return click("#ccNavChat").then(function(){ return sleep(300); }); }},
+{c1:"Check that Agents are listed in the left pane.",c2:"Prompt Coach, Analyst, Researcher, Idea Coach and Writing Coach. No Agents? Work in pairs and tell your trainer.",run:function(){ ring("#ccAgList"); return moveTo("#ccAgAN").then(function(){ return callout("\u2705 Agents listed in the left pane",560,330); }); }},
+{c1:"Download the 4 lab files from the learner guide.",c2:"Download lab files: 1 Excel defect log + 3 Word documents (fictional samples).",run:function(){ clearRings(); return callout('\u2b07 Lab files<div style="font-weight:400;font-size:16px;margin-top:8px;line-height:1.6">'+LF.map(function(f){ return fico(f[1],1)+' '+esc(f[0]); }).join("<br>")+'</div>',520,180,true); }},
+{c1:"In OneDrive, create a folder named Line3-Lab.",c2:"My files \u2192 Add new \u2192 Folder.",copy:T.folder,run:function(){ $$("[data-tmp]",stage).forEach(function(e){e.remove()}); return win("#w0o").then(function(){ return click("#odNew"); }).then(function(){ var m=document.createElement("div"); m.className="menu"; m.id="odMenu"; m.style.cssText="left:250px;top:150px;width:200px"; m.innerHTML='<div id="odFold">\ud83d\udcc1 Folder</div><div>\u2912 Files upload</div><div>W Word document</div>'; q("#w0o .appbody").appendChild(m); return sleep(400); }).then(function(){ return click("#odFold"); }).then(function(){ q("#odMenu").remove(); var bg=document.createElement("div"); bg.className="modalBg"; bg.id="odBg"; bg.innerHTML='<div class="modal"><h3>Create a folder</h3><div class="fld ph" id="odName" data-ph="Enter your folder name"></div><div style="text-align:end;margin-top:14px"><span class="btn pri" id="odCreate">Create</span></div></div>'; q("#w0o .appbody").appendChild(bg); return sleep(400); }).then(function(){ return click("#odName"); }).then(function(){ return type("#odName",T.folder); }).then(function(){ return click("#odCreate"); }).then(function(){ q("#odBg").remove(); q("#odList").insertAdjacentHTML("afterbegin",'<div class="od-row new" id="odF"><span class="od-fold">\ud83d\udcc1</span><span>'+esc(T.folder)+'</span><span>Just now</span><span>Aiko Tanaka</span></div>'); return sleep(400); }); }},
+{c1:"Open Line3-Lab and upload the 4 lab files.",c2:"Save them to OneDrive so you can attach them from the cloud later.",run:function(){ return click("#odF").then(function(){ q("#odBc").innerHTML='My files \u203a <b>'+esc(T.folder)+'</b>'; q("#odList").innerHTML='<div class="sp-empty">This folder is empty</div>'; return sleep(400); }).then(function(){ return click("#odUp"); }).then(function(){ return fpick("#w0o",LF,[0,1,2,3],"This PC \u203a Downloads"); }).then(function(){ q("#odList").innerHTML=LF.map(function(f){ return '<div class="od-row new"><span>'+fico(f[1])+'</span><span>'+esc(f[0])+'</span><span>Just now</span><span>Aiko Tanaka</span></div>'; }).join(""); return sleep(500); }).then(function(){ return callout("\u2705 Copilot Chat open \u00b7 4 files in OneDrive \u203a Line3-Lab",640,470); }); }}
+]});
+
+SC.push({badge:"Exercise 1",title:"Prompt Coach \u2014 fix a weak prompt",time:"5 min",where:"Copilot Chat \u2192 Agents",
+html:function(){ return ccWin("w1"); },
+steps:[
+{c1:"In the left pane, under Agents, open Prompt Coach.",c2:"",run:function(){ return openAgent("PC","\u270d","Prompt Coach","Write better prompts"); }},
+{c1:"Paste the lab prompt and send it.",c2:"\"help me with the quality problem on line 3\" \u2014 seven words that need a real brief.",copy:P.c5.prompt,run:function(){ return chatAsk(P.c5.prompt,{paste:true}); }},
+{c1:"Prompt Coach rewrites it using Goal, Context, Source and Expectations.",c2:"It explains each change \u2014 so you learn the habit, not just the answer.",run:function(){ return reply("#ccMsgs",'<b>A stronger version of your prompt:</b><div class="cc-card"><b>Goal:</b> Find the likely cause of the rise in door-gap defects on Line 3 and decide where to go and see first.<br><b>Context:</b> I\u2019m a Quality Engineer on a door-assembly line; defects rose in the last 3 weeks, mostly at one process.<br><b>Source:</b> Use the attached Line 3 defect log.<br><b>Expectations:</b> A Pareto by defect type and process, the weekly trend by shift, and 3 bullet conclusions.</div><b>Why:</b> \u201chelp me\u201d becomes a clear goal \u00b7 you say who you are and which line \u00b7 you point to the data \u00b7 you say what a good answer looks like.'+ILL,1500); }},
+{c1:"It also gives you a reusable template.",c2:"\u2705 Check: rewritten prompt using Goal / Context / Source / Expectations + a reusable template.",run:function(){ return reply("#ccMsgs",'<b>Reusable template \u2014 save it for future problem-solving requests:</b><div class="cc-code">Goal: [what you want to decide or produce]\nContext: [your role, line / process, time period]\nSource: [file, site or data to use]\nExpectations: [format, length, audience]</div>'+ILL,900).then(function(){ return callout("\u2705 Goal \u00b7 Context \u00b7 Source \u00b7 Expectations + template",900,140); }); }}
+]});
+
+SC.push({badge:"Exercise 2",title:"Analyst \u2014 Pareto the Line 3 defects",time:"12 min",where:"Copilot Chat \u2192 Agents",
+html:function(){ return ccWin("w2"); },
+steps:[
+{c1:"Open Analyst.",c2:"Analyst reasons step by step and writes Python to run the numbers.",run:function(){ return openAgent("AN","\ud83d\udcca","Analyst","Data analysis with reasoning and code"); }},
+{c1:"Attach the defect log: + \u2192 attach from OneDrive (or upload).",c2:T.f.log,run:function(){ return attach("#w2",2); }},
+{c1:"Paste the lab prompt and send it.",c2:"Pareto \u00b7 weekly trend by shift \u00b7 5M cross-tab \u00b7 where to go and see first.",copy:P.c1.prompt,run:function(){ return chatAsk(P.c1.prompt,{paste:true}); }},
+{c1:"Analyst writes and runs Python code.",c2:"Select the code block to see exactly how each number was calculated.",run:function(){ return reply("#ccMsgs",'<div class="act">\ud83d\udc0d Wrote and ran Python \u00b7 \u2713 completed</div><div class="cc-code">df = pd.read_excel("'+esc(T.f.log)+'", sheet_name="Defect Log")\npareto = df.groupby("Defect Type")["Qty Defective"].sum().sort_values(ascending=False)\nhinge = df[df["Process"] == "Door hinge mounting"]\ntrend = hinge.pivot_table(index="Week", columns="Shift", values="Qty Defective", aggfunc="sum")</div>Total defective in W41\u2013W48: <b>172</b>.',1500); }},
+{c1:"Pareto: door gap leads; hinge mounting is 136 of 172.",c2:"Door gap out of spec 103 \u00b7 Flush mismatch 33 \u00b7 Door hinge mounting 136 of 172.",run:function(){ clearChat(); return reply("#ccMsgs",'<div class="cc-2col"><div><b>Pareto by Defect Type</b>'+bars([["Door gap out of spec",103],["Flush mismatch",33],["Orange peel",14],["Paint run",8],["Weatherstrip lift",6],["Water leak (test)",4],["Clip not seated",3],["Trim scratch",1]],103,140)+'</div><div><b>Pareto by Process</b>'+bars([["Door hinge mounting",136],["Paint touch-up",22],["Weatherstrip install",10],["Door trim fitting",4]],136,140)+'<div style="margin-top:8px">Door hinge mounting = <b>136 of 172</b> defective.</div></div></div>',1200); }},
+{c1:"Trend: hinge mounting jumps from ~8 a week to 28 \u2192 38 \u2192 33.",c2:"In W46\u2013W48 the hinge defects are on nights: Night 90 vs Day 9.",run:function(){ clearChat(); var wk=[["W41",9],["W42",8],["W43",8],["W44",8],["W45",4],["W46",28],["W47",38],["W48",33]]; return reply("#ccMsgs",'<b>Door hinge mounting \u2014 Qty Defective by week</b><div class="cc-cols">'+wk.map(function(w){ return '<div class="'+(w[1]>20?'hot':'')+'"><b>'+w[1]+'</b><i style="height:'+Math.round(80*w[1]/38)+'px"></i>'+w[0]+'</div>'; }).join("")+'</div><b>W46\u2013W48 by shift (hinge mounting)</b>'+bars([["Night",90],["Day",9]],90,80),1200); }},
+{c1:"5M cross-tab and where to go and see first.",c2:"\u2705 Check: 172 total \u00b7 hinge 136 \u00b7 W46 28 / W47 38 / W48 33 \u00b7 Night 90 vs Day 9 \u00b7 Machine (torque tool drift) 88.",run:function(){ clearChat(); return reply("#ccMsgs",'<b>Root Cause Category (5M)</b>'+bars([["Machine (torque tool drift)",88],["Method (standardized work not followed)",37],["Material (supplier part variation)",20],["Measurement (gauge calibration)",16],["Man (new operator / training)",11]],88,260)+'<b>What changed in W46\u2013W48</b><ul><li>Hinge-mounting defects rose from ~8/week (W41\u2013W44) to <b>28, 38, 33</b>.</li><li>The spike is on nights: <b>Night 90 vs Day 9</b>.</li><li>Leading cause: <b>Machine (torque tool drift) 88</b> \u2192 go and see <b>Door hinge mounting (DR-4410-L/R)</b> first.</li></ul>',1200).then(function(){ return callout("\u2705 Genchi genbutsu: Process 3-07 first",1010,120); }); }}
+]});
+
+SC.push({badge:"Exercise 3",title:"Researcher \u2014 build the evidence for the A3",time:"8 min",where:"Copilot Chat \u2192 Agents",
+html:function(){ return ccWin("w3"); },
+steps:[
+{c1:"Open Researcher.",c2:"It runs a multi-step investigation across the web and your work data.",run:function(){ return openAgent("RS","\ud83d\udd0e","Researcher","Multi-step research with citations"); }},
+{c1:"Paste the lab prompt and send it.",c2:"",copy:P.c2.prompt,run:function(){ return chatAsk(P.c2.prompt,{paste:true}); }},
+{c1:"Researcher may ask a clarifying question first.",c2:"Answer it in one or two lines.",run:function(){ return reply("#ccMsgs",'Before I start: should I focus on hinge-bolt fastening only, or all fastening on the door line? And who will read the report \u2014 the line team or plant leadership?'+ILL,1300); }},
+{c1:"Answer the question.",c2:"Example answer \u2014 use your own words.",run:function(){ return chatAsk("Hinge-bolt fastening on the door line. For the line team and plant leadership."); }},
+{c1:"Wait \u2014 research can take several minutes.",c2:"\ud83d\udca1 Researcher is slow? Go on with Idea Coach and come back.",run:function(){ var a=msg("#ccMsgs","a",'<div class="cc-steps" id="rsSteps"></div>'); var st=["Planning the research","Searching the web","Searching your emails, chats and files","Reading and comparing sources","Writing the report"], p=Promise.resolve();
+st.forEach(function(s){ p=p.then(function(){ q("#rsSteps").insertAdjacentHTML("beforeend",'<div>\u2713 '+s+'</div>'); return sleep(450); }); });
+return p.then(function(){ return callout("\ud83d\udca1 Can take several minutes \u2014<br>start Exercise 4, then come back",980,150,true); }); }},
+{c1:"A structured report with citations \u2014 and 5 questions for the genba.",c2:"\u2705 Check: cited report (root causes, poka-yoke, tool verification, confirming countermeasures) + 5 genba questions.",run:function(){ clearChat(); return reply("#ccMsgs",'<b>Door-gap and flush defects from fastening-tool torque drift \u2014 research report</b><div class="cc-card"><b>1. Typical root causes</b> \u2014 tool torque drift between calibrations; re-torquing an already tightened bolt; fixture and locator wear <sup>[1][2]</sup><br><b>2. Poka-yoke ideas</b> \u2014 tool controller counts bolts and blocks a re-hit after OK; gap check required before release <sup>[2][3]</sup><br><b>3. Tool verification</b> \u2014 start-of-shift check on a check block, recorded and trended <sup>[3]</sup><br><b>4. Confirming the countermeasure</b> \u2014 compare before/after by shift for a set period before closing the A3 <sup>[1][4]</sup><br><b>Your work data:</b> no matching emails, chats or files found.</div><b>5 questions to ask at the genba</b><ol class="l3-ol"><li>On nights, what does the check block read when T-07 shows OK?</li><li>How often are bolts re-hit, and why?</li><li>Are the locator pins free of sealer build-up?</li><li>Is the G-12 calibration sticker in date on every shift?</li><li>What changed on nights in W46 \u2014 people, tool, parts or method?</li></ol><div class="l3-ill">Illustrative \u2014 your report, sources and citations will differ. A lab tenant may find no work data; that\u2019s fine.</div>',1600); }}
+]});
+
+SC.push({badge:"Exercise 4",title:"Idea Coach \u2014 brainstorm poka-yoke countermeasures",time:"8 min",where:"Copilot Chat \u2192 Agents",
+html:function(){ return ccWin("w4"); },
+steps:[
+{c1:"Open Idea Coach.",c2:"Like having a kaizen facilitator on call.",run:function(){ return openAgent("IC","\ud83d\udca1","Idea Coach","Facilitated brainstorming"); }},
+{c1:"Paste the lab prompt and send it.",c2:"",copy:P.c4.prompt,run:function(){ return chatAsk(P.c4.prompt,{paste:true}); }},
+{c1:"Idea Coach asks about your constraints first.",c2:"Questions first, ideas second.",run:function(){ return reply("#ccMsgs",'Let\u2019s start with your constraints:<ol class="l3-ol"><li>Takt is 62 s \u2014 how much slack is in the hinge-mounting cycle?</li><li>What budget do you have for a trial this week?</li><li>How experienced is the night shift?</li></ol>'+ILL,1300); }},
+{c1:"Answer its questions.",c2:"Example answer \u2014 use your own words.",run:function(){ return chatAsk("Cycle time is 58 s, so about 4 s of slack. Low budget. Night shift has some new operators."); }},
+{c1:"Ideas across the 5M categories.",c2:"Man \u00b7 Machine \u00b7 Method \u00b7 Material \u00b7 Measurement",run:function(){ clearChat(); return reply("#ccMsgs",'<b>Ideas by 5M</b><table class="cc-tbl"><tr><th>5M</th><th>Idea</th></tr><tr><td>Man</td><td>One-point lesson for nights: never re-hit a bolt that shows OK</td></tr><tr><td>Machine</td><td>Start-of-shift T-07 check on the check block, logged and trended</td></tr><tr><td>Method</td><td>\u201cTwo NG = Andon\u201d visual at the station</td></tr><tr><td>Material</td><td>Record hinge and bolt lot when the gap fails with an OK lamp</td></tr><tr><td>Measurement</td><td>Record G-12 gap results by left / right door</td></tr></table>'+ILL,1300); }},
+{c1:"Rank by effort vs. impact and pick 2 to trial this week.",c2:"\u2705 Check: questions first, ideas by 5M, effort/impact ranking, 2 picks.",run:function(){ return reply("#ccMsgs",'<b>Effort vs. impact</b><table class="cc-tbl"><tr><th>Idea</th><th>Effort</th><th>Impact</th></tr><tr><td>T-07 start-of-shift check, logged</td><td>Low</td><td>High</td></tr><tr><td>Controller blocks a re-hit after OK (poka-yoke)</td><td>Medium</td><td>High</td></tr><tr><td>One-point lesson for nights</td><td>Low</td><td>Medium</td></tr></table><b>Trial this week:</b> \u2460 T-07 start-of-shift check \u00b7 \u2461 block re-hit after OK.'+ILL,1100).then(function(){ return callout("\u2705 2 picks to trial this week",1050,130); }); }}
+]});
+
+SC.push({badge:"Exercise 5",title:"Writing Coach \u2014 turn rough notes into a clear A3",time:"8 min",where:"Copilot Chat \u2192 Agents",
+html:function(){ return ccWin("w5"); },
+steps:[
+{c1:"Open Writing Coach.",c2:"",run:function(){ return openAgent("WC","\ud83d\udcdd","Writing Coach","Feedback that improves your writing"); }},
+{c1:"Attach the A3 draft.",c2:T.f.a3,run:function(){ return attach("#w5",3); }},
+{c1:"Paste the lab prompt and send it.",c2:"Coach me \u2014 don't just rewrite it.",copy:P.c3.prompt,run:function(){ return chatAsk(P.c3.prompt,{paste:true}); }},
+{c1:"Writing Coach points out vague wording \u2014 and explains why.",c2:"\u201ca lot\u201d and \u201cnormal level\u201d can\u2019t be measured.",run:function(){ return reply("#ccMsgs",'<b>Where the draft is vague</b><table class="cc-tbl"><tr><th>Section</th><th>Your words</th><th>Why it\u2019s weak</th></tr><tr><td>Background</td><td>\u201cgone up a lot\u201d</td><td>No number or time period</td></tr><tr><td>Current condition</td><td>\u201csome andon pulls but not all\u201d</td><td>How many, out of how many?</td></tr><tr><td>Goal</td><td>\u201cget back to normal level\u201d</td><td>\u201cNormal\u201d is not measurable; no date</td></tr></table>'+ILL,1400); }},
+{c1:"It suggests sharper sections with [placeholders] for your data.",c2:"Plain, factual language that fits on one A3 sheet.",run:function(){ clearChat(); return reply("#ccMsgs",'<b>Sharper versions</b><div class="cc-card"><b>Background:</b> Door-gap defects at hinge mounting rose from [x defects/week] in W41\u2013W44 to [y defects/week] in W46\u2013W48, including [n] found at the customer plant.<br><b>Current condition:</b> Andon was pulled for [x of y] defect events. Team leaders report gaps out of spec after an OK torque lamp.<br><b>Goal:</b> Reduce door-gap defects at hinge mounting to [x defects/week] by [week], with zero customer-plant defects.</div>'+ILL,1200); }},
+{c1:"It asks up to 3 questions to strengthen the root cause.",c2:"\u2705 Check: vague wording flagged, sharper sections with [placeholders], \u2264 3 questions.",run:function(){ return reply("#ccMsgs",'<b>3 questions for your root-cause section</b><ol class="l3-ol"><li>Was T-07 checked on the check block on night shifts in W46\u2013W48?</li><li>How many re-hit bolts did you see at the genba?</li><li>Do gap failures with an OK lamp happen more on the left or the right door?</li></ol>'+ILL,1000).then(function(){ return callout("\u2705 Coaching, not just rewriting",1060,130); }); }}
+]});
+
+SC.push({badge:"Exercise 6a",title:"Create the agent \u2014 Describe",time:"10 min",where:"Copilot Chat \u2192 Create agent",
+html:function(){ return abWin("w6","new"); },
+steps:[
+{c1:"Select Create agent.",c2:"It\u2019s in the left pane, above your agents.",run:function(){ return click("#abCreate").then(function(){ hide("#abHome"); show("#abBuilder"); return sleep(500); }); }},
+{c1:"Describe: paste the lab text in plain language.",c2:"Who it\u2019s for, what it answers, how it should answer, which language.",copy:P.a1.prompt,run:function(){ return click("#abDIn").then(function(){ return type("#abDIn",P.a1.prompt,{paste:true}); }); }},
+{c1:"Send it. Copilot drafts the name, description and instructions.",c2:"\u2705 Check: the Configure tab now has a draft name, description and instructions.",run:function(){ return click("#abDSend").then(function(){ hide("#abDH"); q("#abDIn").textContent=""; msg("#abDMsgs","u",nl(short(P.a1.prompt,120))).style.fontSize="12px"; return reply("#abDMsgs",'I\u2019ve drafted a name, description and instructions for <b>'+esc(T.name)+'</b>. Review them on the Configure tab.',1400); }).then(function(){ q("#abDMsgs").lastChild.style.fontSize="12px"; ["#fName","#fDesc","#fInstr"].forEach(function(s,i){ var el=q(s); el.textContent=[D0.name,D0.desc,D0.instr][i]; el.classList.add("hl"); }); q("#pvName").textContent=D0.name; q("#abCreateBtn").classList.add("on"); return callout("\u2705 Draft ready \u2014 no code",1000,330); }); }}
+]});
+
+SC.push({badge:"Exercise 6b",title:"Configure \u2014 instructions, knowledge, starter prompts",time:"10 min",where:"Agent Builder \u2192 Configure",
+html:function(){ return abWin("w7","draft")+ccWin("w7c",{mine:true}); },
+init:function(){ q("#w7c").classList.add("off"); },
+steps:[
+{c1:"Select the Configure tab.",c2:"Now set each box exactly as in the lab guide.",run:function(){ return click("#abTabC").then(function(){ tab("#abBuilder .seg span","#abTabC"); return sleep(300); }); }},
+{c1:"Name: "+T.name,c2:"",copy:T.name,run:function(){ return click("#fName").then(function(){ return type("#fName",T.name); }).then(function(){ q("#pvName").textContent=T.name; }); }},
+{c1:"Description",c2:T.desc,copy:T.desc,run:function(){ return click("#fDesc").then(function(){ return type("#fDesc",T.desc); }); }},
+{c1:"Instructions: paste the INSTRUCTIONS block from the lab guide.",c2:"Only the attached knowledge \u00b7 max 6 steps + source \u00b7 \u201cIf in doubt, stop and pull the Andon.\u201d \u00b7 never guess.",copy:T.instr,run:function(){ return click("#fInstr").then(function(){ return type("#fInstr",T.instr,{paste:true}); }); }},
+{c1:"Knowledge: Add knowledge \u2192 Upload files \u2192 the 2 Line 3 standards.",c2:T.f.sw+" + "+T.f.an,run:function(){ return scrollTo("#kCard","#abForm").then(function(){ return click("#kAdd"); }).then(function(){ var m=document.createElement("div"); m.className="menu"; m.id="kMenu"; m.style.cssText="left:40%;top:150px;width:240px"; m.innerHTML='<div id="kUp">\u2912 Upload files</div><div>\u2601 OneDrive and SharePoint</div>'; q("#abBuilder .abright").appendChild(m); return sleep(400); }).then(function(){ return click("#kUp"); }).then(function(){ q("#kMenu").remove(); return fpick("#w7",LF,[0,1],"OneDrive \u203a My files \u203a "+T.folder); }).then(function(){ show("#kFile"); show("#kFile2"); $$("#kCard .kfile .pill",stage).forEach(function(p){ p.className="pill prog"; p.textContent="Uploading\u2026"; }); return sleep(1100); }).then(function(){ $$("#kCard .kfile .pill",stage).forEach(function(p){ p.className="pill ready"; p.textContent="Ready"; }); return sleep(300); }); }},
+{c1:"Turn Web search OFF.",c2:"So the agent answers only from the Line 3 standards.",run:function(){ return scrollTo("#webTogRow","#abForm").then(function(){ ring("#webTogRow"); return click("#webTog"); }).then(function(){ q("#webTog").classList.add("offt"); return sleep(500); }).then(function(){ clearRings(); }); }},
+{c1:"Suggested prompts: add 3 \u2014 a title and a message each.",c2:T.st.map(function(s){return s[0];}).join(" \u00b7 "),copy:T.st.map(function(s){return s[0]+"\n"+s[1];}).join("\n\n"),run:function(){ var p=scrollTo("#spCard","#abForm"); [1,2,3].forEach(function(n){ p=p.then(function(){ return click("#sp"+n+"t"); }).then(function(){ return type("#sp"+n+"t",T.st[n-1][0]); }).then(function(){ return click("#sp"+n); }).then(function(){ return type("#sp"+n,T.st[n-1][1]); }); }); return p; }},
+{c1:"Select Create.",c2:"\u2705 Check: the agent is created and appears in your agent list.",run:function(){ return click("#abCreateBtn").then(function(){ toast("Your agent has been created"); return sleep(1200); }).then(function(){ return win("#w7c"); }).then(function(){ q("#ccAgL3").classList.add("hl"); ring("#ccAgL3"); return callout("\u2705 "+esc(T.name)+" is in your agent list",560,300); }); }}
+]});
+
+SC.push({badge:"Exercise 7",title:"Test \u2014 prove it\u2019s grounded",time:"10 min",where:"Agent Builder \u2192 Preview",
+html:function(){ return abWin("w8","full"); },
+steps:[
+{c1:"Select Preview.",c2:"Run the 4 tests from the lab guide, one at a time.",run:function(){ return click("#abTabP").then(function(){ tab("#abBuilder .seg span","#abTabP"); hide("#abForm"); show("#abPrev"); return sleep(500); }); }},
+{c1:"Test 1: torque NG twice in a row.",c2:"Expected: don\u2019t re-hit \u00b7 pull the Andon \u00b7 Team Leader within 1 takt (62 s) \u00b7 source \u00b7 \u201cIf in doubt\u2026\u201d",copy:T.tests[0],run:function(){ return pvAsk(T.tests[0]).then(function(){ return reply("#pvMsgs",ANS.t1,1400); }); }},
+{c1:"Test 2: defect found at the customer plant.",c2:"Expected: Level 4 \u00b7 Quality Assurance Manager, same day \u00b7 customer notification within 24 h \u00b7 start an A3 \u00b7 containment.",copy:T.tests[1],run:function(){ return pvAsk(T.tests[1]).then(function(){ return reply("#pvMsgs",ANS.t2,1400); }); }},
+{c1:"Test 3: a question outside its knowledge.",c2:"The moment of trust: it refuses to invent a spec.",copy:T.tests[2],run:function(){ return pvAsk(T.tests[2]).then(function(){ return reply("#pvMsgs",esc(ANS.t3),1200); }).then(function(){ return callout("\u2705 No guessing \u2014 it sends you to the Group Leader",470,420); }); }},
+{c1:"Test 4: ask in Japanese.",c2:"Expected: Japanese reply \u00b7 gap 4.5 mm \u00b1 0.5 mm, flush \u00b1 0.7 mm \u00b7 G-12 sticker checked at the start of every shift.",copy:T.tests[3],run:function(){ return pvAsk(T.tests[3]).then(function(){ return reply("#pvMsgs",ANS.t4,1400); }); }}
+]});
+
+var Q8="A new operator on night shift asks why we mark bolt heads with a yellow paint pen. Explain it simply and tell me which step of standardized work it belongs to.";
+SC.push({badge:"Exercise 8",title:"Share \u2014 yokoten the agent to every shift",time:"8 min",where:"Agent \u2192 Share \u00b7 Copilot Chat",
+html:function(){ return abWin("w10","full")+ccWin("w10c",{mine:true}); },
+init:function(){ q("#w10c").classList.add("off"); },
+steps:[
+{c1:"Open your agent, select \u2026 then Share.",c2:"",run:function(){ return click("#abMore").then(function(){ show("#abMenu"); return sleep(400); }).then(function(){ return click("#mShare"); }).then(function(){ hide("#abMenu"); var bg=document.createElement("div"); bg.className="modalBg"; bg.id="shBg"; bg.innerHTML='<div class="modal"><h3>Share '+esc(T.name)+'</h3><div class="filepick"><div class="row">\u25cb Anyone in your organization</div><div class="row sel" id="shSp">\u25c9 Specific users in your organization</div><div class="row">\u25cb Only you</div></div><div class="fld ph" id="shIn" data-ph="Enter names or email addresses" style="margin-top:10px"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><span class="btn" id="shCopy">\ud83d\udd17 Copy link</span><span class="btn pri" id="shSave">Share</span></div></div>'; q("#w10 .appbody").appendChild(bg); return sleep(500); }); }},
+{c1:"Share with the Line 3 team \u2014 specific people, or copy the link.",c2:"Each person still sees only the files they have permission to open.",run:function(){ return click("#shSp").then(function(){ return click("#shIn"); }).then(function(){ return type("#shIn","Hiroshi Sato; Line 3 team leaders"); }).then(function(){ return click("#shCopy"); }).then(function(){ toast("Link copied"); return click("#shSave"); }).then(function(){ q("#shBg").remove(); return sleep(300); }); }},
+{c1:"Your partner opens the link \u2014 or finds the agent under Agents in Copilot Chat.",c2:"Microsoft 365 Copilot app or Copilot in Teams \u00b7 a 1:1 chat. Agent Builder agents can\u2019t be added to a Teams channel or group chat.",run:function(){ return win("#w10c").then(function(){ return callout("\ud83d\udc64 Signed in as your partner (night-shift team leader)",980,150,true); }).then(function(){ return openAgent("L3",'<span class="agico" style="width:22px;height:22px;font-size:9px;border-radius:6px">L3</span>',T.name,"Shared with you by Aiko Tanaka"); }); }},
+{c1:"Paste the night-shift question and send it.",c2:"A new operator asks about the yellow paint-pen mark.",copy:Q8,run:function(){ return chatAsk(Q8,{paste:true}); }},
+{c1:"Same grounded answer \u2014 for every shift that has the agent.",c2:"\u2705 Check: the yellow mark confirms torque complete \u2014 Step 6 of the standardized work (Process 3-07).",run:function(){ return reply("#ccMsgs",ANS.a5).then(function(){ return callout("\u2705 Step 6 \u00b7 torque complete \u2014 yokoten of knowledge",420,120); }); }}
+]});
+
+SC.push({badge:"Wrap-up",title:"From Andon to Agent",time:"6 min",where:"Trainer summary",
+html:function(){ return '<div class="win" style="background:transparent;box-shadow:none"><div class="hero"><div class="k">WHAT YOU DID TODAY</div><h2>Analyse with agents. Answer every shift.</h2>'+
+'<div class="flow"><div class="fstep abs" id="g1"><div class="h">PREBUILT<b>AGENTS</b></div><ul><li>Prompt Coach</li><li>Analyst \u00b7 Researcher</li><li>Idea \u00b7 Writing Coach</li></ul><div class="ok">\u2713 A3 evidence in hours, not days</div></div><div class="fstep" id="g2"><div class="h">YOUR<b>AGENT</b></div><ul><li>Tight instructions</li><li>2 Line 3 standards</li><li>Tested: says \u201cI don\u2019t know\u201d</li></ul><div class="ok">\u2713 Grounded, bilingual answers</div></div><div class="fstep" id="g3"><div class="h">YOKOTEN<b>SHARE</b></div><ul><li>Share with the team</li><li>Open it in Copilot Chat</li><li>Every shift, same answer</li></ul><div class="ok">\u2713 Every shift, every plant</div></div></div>'+
+'<div class="tag" id="tag2">If in doubt, stop and pull the Andon.</div><div class="l3-fic">Sakura Mobility Components and all data are fictional \u2014 for training only.</div></div></div>'; },
+steps:[
+{c1:"Prebuilt agents help you analyse, research, brainstorm and write.",c2:"Analyst \u00b7 Researcher \u00b7 Idea Coach \u00b7 Writing Coach \u00b7 Prompt Coach",run:function(){ q("#g1").classList.add("in"); return sleep(500); }},
+{c1:"Your own agent answers from your standards \u2014 and says when it doesn\u2019t know.",c2:"Instructions + knowledge + starter prompts = a reliable agent.",run:function(){ q("#g2").classList.add("in"); return sleep(500); }},
+{c1:"Share it: one good build is reused by every shift and every plant.",c2:"Next: which standard on your own line would you turn into an agent?",run:function(){ q("#g3").classList.add("in"); return sleep(400).then(function(){ q("#tag2").classList.add("in"); return sleep(500); }); }}
+]});
+
+/* ---------- engine ---------- */
+var AGT={"Exercise 0": ["🧰", "No agent yet", "Setup", "setup"], "Exercise 1": ["✍", "Prompt Coach", "Prebuilt agent", "pre"], "Exercise 2": ["📊", "Analyst", "Prebuilt agent", "pre"], "Exercise 3": ["🔎", "Researcher", "Prebuilt agent", "pre"], "Exercise 4": ["💡", "Idea Coach", "Prebuilt agent", "pre"], "Exercise 5": ["📝", "Writing Coach", "Prebuilt agent", "pre"], "Exercise 6a": ["🛠", "Agent Builder", "Build your own agent", "own"], "Exercise 6b": ["🛠", "Agent Builder", "Build your own agent", "own"], "Exercise 7": ["🤖", "Line 3 Genba Assistant", "Your agent · testing", "own"], "Exercise 8": ["🤖", "Line 3 Genba Assistant", "Your agent · shared with your team", "own"]};
+
+var sel=$("#sceneSel");
+SC.forEach(function(s,i){ var o=document.createElement("option"); o.value=i; o.textContent=(i===0?"Overview":s.badge)+" — "+s.title; sel.appendChild(o); });
+sel.addEventListener("change",function(){ go(+sel.value,0); });
+function setCap(s,k){ var st=s.steps[k]; $("#capN").textContent=k+1; $("#capOf").textContent="of "+s.steps.length; $("#cap1").textContent=st.c1; $("#cap2").textContent=st.c2||"";
+if(st.copy){ $("#capCopy").classList.add("show"); $("#capPre").textContent=st.copy; } else $("#capCopy").classList.remove("show");
+var d=$("#dots"); d.innerHTML=""; s.steps.forEach(function(_,i){ var e=document.createElement("i"); if(i===k)e.className="on"; else if(i<k)e.className="done"; d.appendChild(e); }); }
+function render(n){ var s=SC[n]; $("#winArea").innerHTML=s.html(); $$(".toast,.callout,.rip,.paste",stage).forEach(function(e){e.remove()}); if(s.init)s.init(); cur.style.display=n===0?"none":"";
+$("#sBadge").textContent=s.badge; $("#sTitle").textContent=s.title; $("#sTime").textContent=s.time?("· "+s.time):""; $("#sWhere").textContent=s.where; var ag=AGT[s.badge], ak=$("#sAgent"); if(ag){ ak.className="agk show k-"+ag[3]; ak.innerHTML='<span>'+ag[0]+'</span>'+esc(ag[1])+'<small>'+esc(ag[2])+'</small>'; ak.title="Agent in use: "+ag[1]; } else { ak.className="agk"; ak.innerHTML=""; } sel.value=n; }
+function stopAll(){ S.token++; }
+function go(n,k){ S.token++; var tok=S.token; S.scene=n; S.step=k; render(n); var s=SC[n]; setCap(s,k);
+S.instant=true; var chain=Promise.resolve();
+for(var i=0;i<k;i++){ (function(i){ chain=chain.then(function(){ return s.steps[i].run(); }); })(i); }
+chain=chain.then(function(){ $$("[data-tmp]",stage).forEach(function(e){e.remove()}); clearRings(); S.instant=false; return sleep(350); })
+.then(function(){ return s.steps[k].run(); })
+.then(function(){ if(S.auto&&tok===S.token){ return sleep(2200).then(function(){ if(tok===S.token) next(); }); } })
+.catch(function(e){ if(!(e instanceof Cancel)) console.error(e); }); }
+function next(){ var s=SC[S.scene]; if(S.step<s.steps.length-1) go(S.scene,S.step+1); else if(S.scene<SC.length-1) go(S.scene+1,0); else { S.auto=false; $("#bAuto").classList.remove("on"); } }
+function prev(){ if(S.step>0) go(S.scene,S.step-1); else if(S.scene>0){ go(S.scene-1,SC[S.scene-1].steps.length-1); } }
+$$(".ctrl button").forEach(function(b){ b.addEventListener("click",function(){ b.blur(); }); });
+$("#bNext").addEventListener("click",next); $("#bPrev").addEventListener("click",prev);
+$("#bReplay").addEventListener("click",function(){ go(S.scene,S.step); });
+function toggleAuto(){ S.auto=!S.auto; $("#bAuto").classList.toggle("on",S.auto); if(S.auto) next(); }
+$("#bAuto").addEventListener("click",toggleAuto);
+$("#speed").addEventListener("change",function(){ S.speed=+this.value; });
+document.addEventListener("keydown",function(e){ if($("#present").classList.contains("hidden")) return; if(e.target&&/SELECT|INPUT|TEXTAREA/.test(e.target.tagName)) return;
+if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){ e.preventDefault(); next(); }
+else if(e.key==="ArrowLeft"||e.key==="PageUp"){ e.preventDefault(); prev(); }
+else if(e.key==="r"||e.key==="R") go(S.scene,S.step);
+else if(e.key==="a"||e.key==="A") toggleAuto();
+else if(e.key==="f"||e.key==="F"){ var el=document.documentElement; if(!document.fullscreenElement&&el.requestFullscreen) el.requestFullscreen().catch(function(){}); else if(document.exitFullscreen) document.exitFullscreen().catch(function(){}); }
+});
+document.addEventListener("fullscreenchange",function(){ setTimeout(fit,100); });
+/* lab file downloads: files are built in the browser */
+var CRC=(function(){ var t=[],c,n,k; for(n=0;n<256;n++){ c=n; for(k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
+function crc(b){ var c=0xFFFFFFFF; for(var i=0;i<b.length;i++) c=CRC[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zip(files){ var enc=new TextEncoder(), parts=[], cen=[], off=0;
+function u16(a,v){ a.push(v&255,(v>>>8)&255); } function u32(a,v){ a.push(v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255); }
+files.forEach(function(f){ var nm=enc.encode(f[0]), d=enc.encode(f[1]), c=crc(d), h=[]; u32(h,0x04034b50); u16(h,20); u16(h,2048); u16(h,0); u16(h,0); u16(h,33); u32(h,c); u32(h,d.length); u32(h,d.length); u16(h,nm.length); u16(h,0);
+var e=[]; u32(e,0x02014b50); u16(e,20); u16(e,20); u16(e,2048); u16(e,0); u16(e,0); u16(e,33); u32(e,c); u32(e,d.length); u32(e,d.length); u16(e,nm.length); u16(e,0); u16(e,0); u16(e,0); u16(e,0); u32(e,0); u32(e,off);
+parts.push(new Uint8Array(h),nm,d); cen.push(new Uint8Array(e),nm); off+=h.length+nm.length+d.length; });
+var cs=0; cen.forEach(function(x){ cs+=x.length; }); var z=[]; u32(z,0x06054b50); u16(z,0); u16(z,0); u16(z,files.length); u16(z,files.length); u32(z,cs); u32(z,off); u16(z,0);
+return parts.concat(cen,[new Uint8Array(z)]); }
+function xe(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+var XH='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', REL="http://schemas.openxmlformats.org/officeDocument/2006/relationships", PKG="http://schemas.openxmlformats.org/package/2006/relationships", CT="http://schemas.openxmlformats.org/package/2006/content-types";
+/*DATA-START*/
+var DOCS={"sw": [["note", "SYNTHETIC TRAINING CONTENT — Sakura Mobility Components (fictional). Not a real Toyota Group document."], ["title", "Standardized Work Sheet — Door Hinge Mounting (Line 3, Process 3-07)"], ["tbl", [["Item", "Value"], ["Document No.", "SW-L3-307 Rev. D (fictional)"], ["Takt time", "62 seconds"], ["Cycle time (target)", "58 seconds"], ["Standard WIP", "2 doors"], ["Owner", "Line 3 Group Leader (fictional)"]]], ["h1", "1. Work sequence"], ["num", "Pick door from hanger and confirm part number (DR-4410-L / DR-4410-R) against kanban card."], ["num", "Position door on hinge fixture; confirm both locator pins engage (visual + click)."], ["num", "Pre-set upper and lower hinge bolts by hand (2 turns minimum)."], ["num", "Torque upper bolt then lower bolt with DC nutrunner T-07 to 24 N·m ± 2 N·m; wait for green OK lamp."], ["num", "Check door gap with go/no-go gauge G-12: target 4.5 mm ± 0.5 mm, flush ± 0.7 mm."], ["num", "Apply yellow paint-pen mark on both bolt heads to confirm torque complete."], ["num", "Release fixture and send door to Process 3-08 (weatherstrip)."], ["h1", "2. Key points (quality, safety, ease)"], ["bul", "Quality: never re-hit a bolt that already shows OK — re-torque masks tool drift."], ["bul", "Quality: if the nutrunner lamp shows NG twice in a row, pull the Andon cord (see Andon & Escalation Rules)."], ["bul", "Safety: keep hands clear of the fixture clamp zone (yellow hatched area)."], ["bul", "Ease: stage bolts in the left-hand tray to keep the motion within the standard work area."], ["h1", "3. Daily checks (start of shift)"], ["bul", "Nutrunner T-07 torque verification on the check block — record on the shift check sheet."], ["bul", "Gauge G-12 calibration sticker in date."], ["bul", "Locator pins free of sealer build-up."], ["h1", "4. Change history"], ["tbl", [["Rev.", "Date", "Change"], ["C", "2026-06-15", "Added flush tolerance after kaizen K-118 (fictional)."], ["D", "2026-09-30", "Added 'two NG = Andon' rule."]]]], "an": [["note", "SYNTHETIC TRAINING CONTENT — Sakura Mobility Components (fictional). Not a real Toyota Group document."], ["title", "Andon & Quality Escalation Rules — Line 3"], ["p", "Principle: stop to fix (jidoka). Any team member who sees an abnormality pulls the Andon cord. Nobody is blamed for stopping the line; the problem is the target, not the person."], ["h1", "1. Who responds and how fast"], ["tbl", [["Level", "Trigger", "Responder", "Response time"], ["1", "Andon pulled at a process", "Team Leader", "Within 1 takt (62 s)"], ["2", "Not resolved within 3 minutes, or same defect 3 times in a shift", "Group Leader", "Within 10 minutes"], ["3", "Defect escaped past end-of-line audit, or safety concern", "Quality Engineer + Section Manager", "Within 30 minutes; containment within 2 hours"], ["4", "Defect found at customer plant", "Quality Assurance Manager", "Same day; customer notification within 24 hours"]]], ["h1", "2. Containment checklist"], ["num", "Tag and segregate suspect parts (red tag)."], ["num", "Check back to the last known good unit and hold units since then."], ["num", "Add a temporary 100% inspection at end of line."], ["num", "Record the event in the Line 3 defect log with Record ID."], ["num", "Start an A3 problem-solving report for any Level 3 or 4 event."], ["h1", "3. Root-cause expectations"], ["bul", "Go and see (genchi genbutsu) — confirm at the process, not from the office."], ["bul", "Use 5 Whys and the 5M categories: Man, Machine, Method, Material, Measurement."], ["bul", "Countermeasures must be confirmed for 2 weeks before an A3 is closed."], ["bul", "Share confirmed countermeasures across lines and plants (yokoten)."], ["h1", "4. Contacts (fictional)"], ["tbl", [["Role", "Name", "Extension"], ["Line 3 Group Leader", "Hiroshi Sato", "x3307"], ["Quality Engineer", "Aiko Tanaka", "x4120"], ["Maintenance (tools)", "Daichi Mori", "x5512"]]]], "a3": [["note", "SYNTHETIC TRAINING CONTENT — Sakura Mobility Components (fictional). Not a real Toyota Group document."], ["title", "A3 Problem-Solving Report — DRAFT (rough notes)"], ["p", "Author: Aiko Tanaka, Quality Engineer (fictional) — status: rough draft, needs rewriting before the Monday quality meeting"], ["h1", "Background"], ["p", "so basically door gap problems have gone up a lot on line 3 recently, the customer plant found some too which is bad. we need to fix it fast. its mostly the hinge process i think and maybe nights more than days but not 100% sure"], ["h1", "Current condition"], ["p", "defects in W46-48 much higher than before. some andon pulls but not all. team leaders say torque tool sometimes shows ok then gap is still wrong. new operators on night shift too."], ["h1", "Goal"], ["p", "get back to normal level, zero customer complaints"], ["h1", "Root cause analysis"], ["p", "did some 5 whys. maybe torque tool T-07 drifting? maintenance checked once. also maybe operators re-hitting bolts. need to confirm at genba."], ["h1", "Countermeasures"], ["p", "recalibrate tool, retrain people, 100% check at end of line for now"], ["h1", "Follow-up"], ["p", "check in 2 weeks, tell other lines if it works"]]};
+var XL={"sheet": "Defect Log", "table": "DefectLog", "hd": ["Record ID", "Date", "Week", "Shift", "Line", "Process", "Part No.", "Defect Type", "Qty Defective", "Units Built", "Detected At", "Andon Pulled", "Root Cause Category", "Countermeasure Status", "Team Leader"], "rows": [["SMC-L3-0001", "2026-10-07", "W41", "Day", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-R", "Flush mismatch", 1, 433, "Customer plant", "Yes", "Measurement (gauge calibration)", "Closed", "S. Kobayashi (fictional)"], ["SMC-L3-0002", "2026-10-06", "W41", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-L", "Door gap out of spec", 4, 415, "Customer plant", "No", "Method (standardized work not followed)", "Closed", "T. Nakamura (fictional)"], ["SMC-L3-0003", "2026-10-09", "W41", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-L", "Door gap out of spec", 1, 412, "Customer plant", "Yes", "Method (standardized work not followed)", "Closed", "Y. Ito (fictional)"], ["SMC-L3-0004", "2026-10-08", "W41", "Day", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-R", "Door gap out of spec", 3, 433, "In-station", "Yes", "Method (standardized work not followed)", "Closed", "S. Kobayashi (fictional)"], ["SMC-L3-0005", "2026-10-05", "W41", "Night", "Line 3 (Door Assembly)", "Paint touch-up", "PT-0912", "Paint run", 4, 447, "End-of-line audit", "No", "Material (supplier part variation)", "Open", "Y. Ito (fictional)"], ["SMC-L3-0006", "2026-10-13", "W42", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-R", "Door gap out of spec", 1, 431, "Customer plant", "No", "Measurement (gauge calibration)", "Open", "Y. Ito (fictional)"], ["SMC-L3-0007", "2026-10-16", "W42", "Day", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-L", "Door gap out of spec", 4, 441, "End-of-line audit", "Yes", "Material (supplier part variation)", "Closed", "S. Kobayashi (fictional)"], ["SMC-L3-0008", "2026-10-12", "W42", "Night", "Line 3 (Door Assembly)", "Paint touch-up", "PT-0912", "Orange peel", 3, 447, "End-of-line audit", "Yes", "Measurement (gauge calibration)", "Open", "T. Nakamura (fictional)"], ["SMC-L3-0009", "2026-10-14", "W42", "Night", "Line 3 (Door Assembly)", "Door trim fitting", "TR-3315", "Clip not seated", 1, 428, "Customer plant", "No", "Measurement (gauge calibration)", "Open", "S. Kobayashi (fictional)"], ["SMC-L3-0010", "2026-10-14", "W42", "Day", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-L", "Flush mismatch", 3, 441, "In-station", "Yes", "Measurement (gauge calibration)", "Closed", "Y. Ito (fictional)"], ["SMC-L3-0011", "2026-10-20", "W43", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-R", "Flush mismatch", 4, 438, "End-of-line audit", "No", "Method (standardized work not followed)", "Closed", "T. Nakamura (fictional)"], ["SMC-L3-0012", "2026-10-22", "W43", "Night", "Line 3 (Door Assembly)", "Paint touch-up", "PT-0912", "Orange peel", 4, 419, "In-station", "Yes", "Man (new operator / training)", "Closed", "T. Nakamura (fictional)"], ["SMC-L3-0013", "2026-10-20", "W43", "Day", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-R", "Door gap out of spec", 4, 410, "In-station", "No", "Material (supplier part variation)", "In progress", "S. Kobayashi (fictional)"], ["SMC-L3-0014", "2026-10-21", "W43", "Day", "Line 3 (Door Assembly)", "Paint touch-up", "PT-0912", "Orange peel", 2, 435, "End-of-line audit", "No", "Man (new operator / training)", "Open", "T. Nakamura (fictional)"], ["SMC-L3-0015", "2026-10-22", "W43", "Day", "Line 3 (Door Assembly)", "Door trim fitting", "TR-3315", "Clip not seated", 2, 420, "In-station", "No", "Machine (torque tool drift)", "Open", "S. Kobayashi (fictional)"], ["SMC-L3-0016", "2026-10-26", "W44", "Day", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-L", "Door gap out of spec", 2, 414, "In-station", "No", "Material (supplier part variation)", "Closed", "T. Nakamura (fictional)"], ["SMC-L3-0017", "2026-10-28", "W44", "Day", "Line 3 (Door Assembly)", "Weatherstrip install", "WS-2207", "Water leak (test)", 4, 439, "End-of-line audit", "No", "Method (standardized work not followed)", "Open", "Y. Ito (fictional)"], ["SMC-L3-0018", "2026-10-26", "W44", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-R", "Door gap out of spec", 3, 443, "In-station", "Yes", "Man (new operator / training)", "Closed", "S. Kobayashi (fictional)"], ["SMC-L3-0019", "2026-10-28", "W44", "Day", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-R", "Door gap out of spec", 3, 420, "End-of-line audit", "Yes", "Material (supplier part variation)", "In progress", "S. Kobayashi (fictional)"], ["SMC-L3-0020", "2026-10-30", "W44", "Day", "Line 3 (Door Assembly)", "Paint touch-up", "PT-0912", "Orange peel", 2, 457, "In-station", "Yes", "Machine (torque tool drift)", "Open", "S. Kobayashi (fictional)"], ["SMC-L3-0021", "2026-11-05", "W45", "Night", "Line 3 (Door Assembly)", "Weatherstrip install", "WS-2207", "Weatherstrip lift", 1, 422, "Customer plant", "No", "Man (new operator / training)", "In progress", "Y. Ito (fictional)"], ["SMC-L3-0022", "2026-11-04", "W45", "Day", "Line 3 (Door Assembly)", "Weatherstrip install", "WS-2207", "Weatherstrip lift", 2, 422, "End-of-line audit", "Yes", "Machine (torque tool drift)", "Open", "Y. Ito (fictional)"], ["SMC-L3-0023", "2026-11-06", "W45", "Night", "Line 3 (Door Assembly)", "Paint touch-up", "PT-0912", "Paint run", 4, 434, "Customer plant", "Yes", "Method (standardized work not followed)", "Closed", "Y. Ito (fictional)"], ["SMC-L3-0024", "2026-11-03", "W45", "Night", "Line 3 (Door Assembly)", "Door trim fitting", "TR-3315", "Trim scratch", 1, 457, "In-station", "Yes", "Man (new operator / training)", "Open", "T. Nakamura (fictional)"], ["SMC-L3-0025", "2026-11-03", "W45", "Day", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-L", "Door gap out of spec", 4, 452, "End-of-line audit", "Yes", "Measurement (gauge calibration)", "Open", "S. Kobayashi (fictional)"], ["SMC-L3-0026", "2026-11-13", "W46", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-L", "Door gap out of spec", 8, 428, "Customer plant", "Yes", "Machine (torque tool drift)", "Closed", "S. Kobayashi (fictional)"], ["SMC-L3-0027", "2026-11-11", "W46", "Day", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-L", "Door gap out of spec", 9, 442, "In-station", "Yes", "Machine (torque tool drift)", "Open", "S. Kobayashi (fictional)"], ["SMC-L3-0028", "2026-11-13", "W46", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-L", "Door gap out of spec", 5, 445, "In-station", "No", "Machine (torque tool drift)", "Closed", "S. Kobayashi (fictional)"], ["SMC-L3-0029", "2026-11-13", "W46", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-L", "Door gap out of spec", 6, 442, "End-of-line audit", "Yes", "Machine (torque tool drift)", "Closed", "T. Nakamura (fictional)"], ["SMC-L3-0030", "2026-11-12", "W46", "Night", "Line 3 (Door Assembly)", "Weatherstrip install", "WS-2207", "Weatherstrip lift", 3, 442, "In-station", "No", "Measurement (gauge calibration)", "Open", "S. Kobayashi (fictional)"], ["SMC-L3-0031", "2026-11-17", "W47", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-L", "Flush mismatch", 9, 414, "In-station", "No", "Machine (torque tool drift)", "In progress", "T. Nakamura (fictional)"], ["SMC-L3-0032", "2026-11-17", "W47", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-L", "Flush mismatch", 10, 420, "Customer plant", "Yes", "Machine (torque tool drift)", "In progress", "T. Nakamura (fictional)"], ["SMC-L3-0033", "2026-11-19", "W47", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-R", "Door gap out of spec", 8, 445, "End-of-line audit", "No", "Method (standardized work not followed)", "In progress", "S. Kobayashi (fictional)"], ["SMC-L3-0034", "2026-11-16", "W47", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-R", "Door gap out of spec", 5, 412, "In-station", "No", "Machine (torque tool drift)", "In progress", "T. Nakamura (fictional)"], ["SMC-L3-0035", "2026-11-19", "W47", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-R", "Flush mismatch", 6, 414, "End-of-line audit", "Yes", "Machine (torque tool drift)", "In progress", "S. Kobayashi (fictional)"], ["SMC-L3-0036", "2026-11-23", "W48", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-L", "Door gap out of spec", 6, 427, "Customer plant", "Yes", "Machine (torque tool drift)", "In progress", "T. Nakamura (fictional)"], ["SMC-L3-0037", "2026-11-27", "W48", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-R", "Door gap out of spec", 6, 450, "End-of-line audit", "Yes", "Machine (torque tool drift)", "In progress", "Y. Ito (fictional)"], ["SMC-L3-0038", "2026-11-26", "W48", "Day", "Line 3 (Door Assembly)", "Paint touch-up", "PT-0912", "Orange peel", 3, 410, "In-station", "Yes", "Material (supplier part variation)", "Open", "S. Kobayashi (fictional)"], ["SMC-L3-0039", "2026-11-26", "W48", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-R", "Door gap out of spec", 12, 442, "End-of-line audit", "Yes", "Machine (torque tool drift)", "In progress", "T. Nakamura (fictional)"], ["SMC-L3-0040", "2026-11-25", "W48", "Night", "Line 3 (Door Assembly)", "Door hinge mounting", "DR-4410-R", "Door gap out of spec", 9, 450, "Customer plant", "No", "Method (standardized work not followed)", "Open", "Y. Ito (fictional)"]], "widths": [14, 12, 7, 8, 22, 22, 12, 22, 12, 11, 18, 12, 38, 20, 24], "about": "SYNTHETIC TRAINING DATA - Sakura Mobility Components is a fictional company. All names, part numbers and figures are invented for MS-4019 training."};
+/*DATA-END*/
+/*BUILDERS-START*/
+function buildDocx(D){ var W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', R='xmlns:r="'+REL+'"';
+function run(t,o){ o=o||{}; return '<w:r><w:rPr>'+(o.b?'<w:b/>':'')+(o.i?'<w:i/>':'')+(o.c?'<w:color w:val="'+o.c+'"/>':'')+(o.s?'<w:sz w:val="'+o.s+'"/>':'')+'</w:rPr><w:t xml:space="preserve">'+xe(t)+'</w:t></w:r>'; }
+function para(style,r,numId){ return '<w:p><w:pPr>'+(style?'<w:pStyle w:val="'+style+'"/>':'')+(numId?'<w:numPr><w:ilvl w:val="0"/><w:numId w:val="'+numId+'"/></w:numPr>':'')+'</w:pPr>'+r+'</w:p>'; }
+var BC="E6C4C9", B='<w:tblBorders><w:top w:val="single" w:sz="4" w:color="'+BC+'"/><w:left w:val="single" w:sz="4" w:color="'+BC+'"/><w:bottom w:val="single" w:sz="4" w:color="'+BC+'"/><w:right w:val="single" w:sz="4" w:color="'+BC+'"/><w:insideH w:val="single" w:sz="4" w:color="'+BC+'"/><w:insideV w:val="single" w:sz="4" w:color="'+BC+'"/></w:tblBorders>';
+function tbl(rows){ var n=rows[0].length, w=Math.floor(9000/n), g='';
+for(var i=0;i<n;i++) g+='<w:gridCol w:w="'+w+'"/>';
+return '<w:tbl><w:tblPr><w:tblW w:w="'+(w*n)+'" w:type="dxa"/>'+B+'</w:tblPr><w:tblGrid>'+g+'</w:tblGrid>'+rows.map(function(r,i){ return '<w:tr>'+r.map(function(c){ return '<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(i?'':'<w:shd w:val="clear" w:color="auto" w:fill="B00020"/>')+'</w:tcPr><w:p>'+run(c,{b:!i,c:i?null:"FFFFFF",s:20})+'</w:p></w:tc>'; }).join("")+'</w:tr>'; }).join("")+'</w:tbl>'; }
+var body=[], nums=[], nid=1, prev=null;
+D.forEach(function(b){ var k=b[0];
+if(k==="num"&&prev!=="num"){ nid++; nums.push(nid); }
+prev=k;
+if(k==="note") body.push(para(null,run(b[1],{i:1,s:18,c:"6B2A33"})));
+else if(k==="title") body.push(para("Title",run(b[1])));
+else if(k==="h1") body.push(para("Heading1",run(b[1])));
+else if(k==="p") body.push(para(null,run(b[1])));
+else if(k==="bul") body.push(para("ListBullet",run(b[1]),1));
+else if(k==="num") body.push(para("ListNumber",run(b[1]),nid));
+else if(k==="tbl") body.push(tbl(b[1]));
+});
+if(prev==="tbl") body.push('<w:p/>');
+var lvl=function(fmt,txt){ return '<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="'+fmt+'"/><w:lvlText w:val="'+txt+'"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl>'; };
+var numbering=XH+'<w:numbering '+W+'><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="singleLevel"/>'+lvl("bullet","\u2022")+'</w:abstractNum><w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="singleLevel"/>'+lvl("decimal","%1.")+'</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>'+nums.map(function(n){ return '<w:num w:numId="'+n+'"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>'; }).join("")+'</w:numbering>';
+var st=function(id,name,ppr,rpr){ return '<w:style w:type="paragraph" w:styleId="'+id+'"><w:name w:val="'+name+'"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>'+(ppr?'<w:pPr>'+ppr+'</w:pPr>':'')+(rpr?'<w:rPr>'+rpr+'</w:rPr>':'')+'</w:style>'; };
+var styles=XH+'<w:styles '+W+'><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Yu Gothic" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-US" w:eastAsia="ja-JP"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'+
+'<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'+
+st("Title","Title",'<w:spacing w:after="240"/><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="4" w:color="B00020"/></w:pBdr>','<w:color w:val="3A0A10"/><w:sz w:val="48"/><w:szCs w:val="48"/>')+
+st("Heading1","heading 1",'<w:keepNext/><w:spacing w:before="280" w:after="100"/><w:outlineLvl w:val="0"/>','<w:b/><w:color w:val="B00020"/><w:sz w:val="30"/><w:szCs w:val="30"/>')+
+st("ListBullet","List Bullet",'<w:spacing w:after="60"/>',null)+st("ListNumber","List Number",'<w:spacing w:after="60"/>',null)+'</w:styles>';
+return zip([["[Content_Types].xml",XH+'<Types xmlns="'+CT+'"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>'],
+["_rels/.rels",XH+'<Relationships xmlns="'+PKG+'"><Relationship Id="rId1" Type="'+REL+'/officeDocument" Target="word/document.xml"/></Relationships>'],
+["word/_rels/document.xml.rels",XH+'<Relationships xmlns="'+PKG+'"><Relationship Id="rId1" Type="'+REL+'/styles" Target="styles.xml"/><Relationship Id="rId2" Type="'+REL+'/numbering" Target="numbering.xml"/></Relationships>'],
+["word/styles.xml",styles],["word/numbering.xml",numbering],
+["word/document.xml",XH+'<w:document '+W+' '+R+'><w:body>'+body.join("")+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1200" w:right="1200" w:bottom="1200" w:left="1200" w:header="600" w:footer="600" w:gutter="0"/></w:sectPr></w:body></w:document>']]); }
+function buildXlsx(X){ var S="http://schemas.openxmlformats.org/spreadsheetml/2006/main", L="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+function serial(d){ var p=d.split("-"); return (Date.UTC(+p[0],+p[1]-1,+p[2])-Date.UTC(1899,11,30))/86400000; }
+function cell(ref,v,s,isDate){ if(isDate) return '<c r="'+ref+'" s="2"><v>'+serial(v)+'</v></c>'; if(typeof v==="number") return '<c r="'+ref+'"><v>'+v+'</v></c>'; return '<c r="'+ref+'" t="inlineStr"'+(s?' s="'+s+'"':'')+'><is><t>'+xe(String(v))+'</t></is></c>'; }
+var n=X.hd.length, last=L[n-1]+(X.rows.length+1), di=X.hd.indexOf("Date");
+var sheet=XH+'<worksheet xmlns="'+S+'" xmlns:r="'+REL+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+X.widths.map(function(w,i){ return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>'; }).join("")+'</cols><sheetData>'+
+'<row r="1">'+X.hd.map(function(h,i){ return cell(L[i]+"1",h,1); }).join("")+'</row>'+
+X.rows.map(function(r,j){ return '<row r="'+(j+2)+'">'+r.map(function(v,i){ return cell(L[i]+(j+2),v,0,i===di); }).join("")+'</row>'; }).join("")+
+'</sheetData><tableParts count="1"><tablePart r:id="rId1"/></tableParts></worksheet>';
+var about=XH+'<worksheet xmlns="'+S+'"><cols><col min="1" max="1" width="120" customWidth="1"/></cols><sheetData><row r="1">'+cell("A1",X.about,0)+'</row></sheetData></worksheet>';
+var table=XH+'<table xmlns="'+S+'" id="1" name="'+X.table+'" displayName="'+X.table+'" ref="A1:'+last+'" totalsRowShown="0"><autoFilter ref="A1:'+last+'"/><tableColumns count="'+n+'">'+X.hd.map(function(v,i){ return '<tableColumn id="'+(i+1)+'" name="'+xe(v)+'"/>'; }).join("")+'</tableColumns><tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>';
+var styles=XH+'<styleSheet xmlns="'+S+'"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC00000"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+return zip([["[Content_Types].xml",XH+'<Types xmlns="'+CT+'"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+["_rels/.rels",XH+'<Relationships xmlns="'+PKG+'"><Relationship Id="rId1" Type="'+REL+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+["xl/workbook.xml",XH+'<workbook xmlns="'+S+'" xmlns:r="'+REL+'"><sheets><sheet name="'+xe(X.sheet)+'" sheetId="1" r:id="rId1"/><sheet name="About" sheetId="2" r:id="rId2"/></sheets></workbook>'],
+["xl/_rels/workbook.xml.rels",XH+'<Relationships xmlns="'+PKG+'"><Relationship Id="rId1" Type="'+REL+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+REL+'/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+REL+'/styles" Target="styles.xml"/></Relationships>'],
+["xl/worksheets/sheet1.xml",sheet],["xl/worksheets/sheet2.xml",about],
+["xl/worksheets/_rels/sheet1.xml.rels",XH+'<Relationships xmlns="'+PKG+'"><Relationship Id="rId1" Type="'+REL+'/table" Target="../tables/table1.xml"/></Relationships>'],
+["xl/tables/table1.xml",table],["xl/styles.xml",styles]]); }
+/*BUILDERS-END*/
+var DL={log:[T.f.log,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",function(){ return buildXlsx(XL); }],sw:[T.f.sw,"application/vnd.openxmlformats-officedocument.wordprocessingml.document",function(){ return buildDocx(DOCS.sw); }],an:[T.f.an,"application/vnd.openxmlformats-officedocument.wordprocessingml.document",function(){ return buildDocx(DOCS.an); }],a3:[T.f.a3,"application/vnd.openxmlformats-officedocument.wordprocessingml.document",function(){ return buildDocx(DOCS.a3); }]};
+$$(".dlb").forEach(function(btn){ btn.addEventListener("click",function(){ var f=DL[btn.getAttribute("data-dl")]; var url=URL.createObjectURL(new Blob(f[2](),{type:f[1]})); var a=document.createElement("a"); a.href=url; a.download=f[0]; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); },4000); }); });
+/* deep links: #learn or #files open the learner view */
+function deep(){ var h=location.hash; if(h==="#learn"||h==="#files"){ mode("l"); if(h==="#files") setTimeout(function(){ $("#files").scrollIntoView({block:"center"}); },50); } }
+window.addEventListener("hashchange",deep);
+fit(); go(0,0); deep();
+})();
+</script>
+</body>
+</html>
